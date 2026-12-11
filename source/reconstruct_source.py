@@ -392,6 +392,12 @@ def reconstruct(output: Path) -> None:
         "Android-only Podfile guard",
     )
     apply_patch(output, patch_0034, "0034 Android-only Podfile guard")
+    patch_0035 = verified_gzip_patch(
+        ROOT / "source" / "patches" / "0035-books-soft-delete.patch.gz.b64",
+        "1140fcbf838c1ae1dfd324737052f2430db8c07581ae3c6433893f6c713d7553",
+        "Non-destructive missing-book scan retention",
+    )
+    apply_patch(output, patch_0035, "0035 non-destructive Books scan retention")
 
     for backup in output.rglob("*.orig"):
         backup.unlink()
