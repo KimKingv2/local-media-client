@@ -59,6 +59,64 @@ test("AES-256-GCM encryption matches the deterministic wire vector", async () =>
   assert.deepEqual(envelope, fixture.expected_envelope);
 });
 
+test("segment metadata must describe one contiguous uint64 range", async () => {
+  await assert.rejects(
+    encryptSegment({
+      rootKey,
+      metadata: {
+        space_id: fixture.associated_data.fields.space_id,
+        device_id: fixture.associated_data.fields.device_id,
+        segment_id: fixture.associated_data.fields.segment_id,
+        first_seq: "1",
+        last_seq: "3",
+        event_count: 2
+      },
+      plaintext: fixture.plaintext.jcs_utf8,
+      nonce: base64UrlDecode(fixture.encryption.nonce_base64url),
+      cryptoProvider: webcrypto
+    }),
+    /not contiguous/
+  );
+
+  await assert.rejects(
+    encryptSegment({
+      rootKey,
+      metadata: {
+        space_id: fixture.associated_data.fields.space_id,
+        device_id: fixture.associated_data.fields.device_id,
+        segment_id: fixture.associated_data.fields.segment_id,
+        first_seq: "18446744073709551616",
+        last_seq: "18446744073709551616",
+        event_count: 1
+      },
+      plaintext: fixture.plaintext.jcs_utf8,
+      nonce: base64UrlDecode(fixture.encryption.nonce_base64url),
+      cryptoProvider: webcrypto
+    }),
+    /exceeds uint64/
+  );
+});
+
+test("segment plaintext hard limit is enforced before encryption", async () => {
+  await assert.rejects(
+    encryptSegment({
+      rootKey,
+      metadata: {
+        space_id: fixture.associated_data.fields.space_id,
+        device_id: fixture.associated_data.fields.device_id,
+        segment_id: fixture.associated_data.fields.segment_id,
+        first_seq: "1",
+        last_seq: "1",
+        event_count: 1
+      },
+      plaintext: new Uint8Array(512 * 1024 + 1),
+      nonce: base64UrlDecode(fixture.encryption.nonce_base64url),
+      cryptoProvider: webcrypto
+    }),
+    /exceeds 512 KiB/
+  );
+});
+
 test("decryption authenticates the envelope metadata", async () => {
   const envelope = structuredClone(fixture.expected_envelope);
   const plaintext = await decryptSegment({ rootKey, envelope, cryptoProvider: webcrypto });
