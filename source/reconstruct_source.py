@@ -350,6 +350,31 @@ def reconstruct(output: Path) -> None:
 
 
 
+    # Books WebDAV module: verified patch generated from the reconstructed Flutter app.
+    patch_0031_parts_dir = ROOT / "source" / "patches" / "0031-parts"
+    patch_0031_parts = sorted(patch_0031_parts_dir.glob("*.b64"))
+    expected_patch_0031_parts = [f"{index:02d}.b64" for index in range(17)]
+    if [part.name for part in patch_0031_parts] != expected_patch_0031_parts:
+        raise SystemExit("Books WebDAV patch parts are incomplete or unexpected.")
+    encoded_patch_0031 = "".join(
+        part.read_text(encoding="ascii").strip() for part in patch_0031_parts
+    )
+    try:
+        compressed_patch_0031 = base64.b64decode(encoded_patch_0031, validate=True)
+    except ValueError as exc:
+        raise SystemExit(f"Invalid Books WebDAV patch base64: {exc}") from exc
+    actual_patch_0031_sha256 = sha256(compressed_patch_0031)
+    expected_patch_0031_sha256 = "d969c9fff8c96f79509143ade49502c5be3a5df946b203c1465e12343f0c293d"
+    if actual_patch_0031_sha256 != expected_patch_0031_sha256:
+        raise SystemExit(
+            f"Books WebDAV patch checksum mismatch: {actual_patch_0031_sha256}"
+        )
+    try:
+        patch_0031 = gzip.decompress(compressed_patch_0031)
+    except (OSError, EOFError) as exc:
+        raise SystemExit(f"Books WebDAV patch is not a valid gzip payload: {exc}") from exc
+    apply_patch(output, patch_0031, "0031 Books WebDAV module integration")
+
     for backup in output.rglob("*.orig"):
         backup.unlink()
     if not (output / "pubspec.yaml").is_file():
