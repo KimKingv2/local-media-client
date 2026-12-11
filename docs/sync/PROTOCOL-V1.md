@@ -172,7 +172,7 @@ The authenticated additional data (AAD) is the RFC 8785 JSON Canonicalization Sc
 
 All listed fields must match the outer envelope. Changing any one of them causes authentication to fail.
 
-### 5.4 Local storage and credentials
+### 5.5 Local storage and credentials
 
 - Android credentials belong in Android Keystore-backed secure storage.
 - macOS credentials belong in Keychain.
