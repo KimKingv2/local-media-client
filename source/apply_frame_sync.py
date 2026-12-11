@@ -98,6 +98,42 @@ def main() -> None:
             f"(exit {compatibility_result.returncode})."
         )
 
+    analyzer_patch_path = (
+        ROOT / "source" / "patches" / "0039-analyzer-info-gate.patch.gz.b64"
+    )
+    analyzer_patch_sha256 = (
+        "80fdd8ea6300da17a8e3695c0a4ca8ff3d6edc7e162c20e6afd040bf51bf7b4f"
+    )
+    try:
+        analyzer_compressed = base64.b64decode(
+            analyzer_patch_path.read_text(encoding="ascii").strip(),
+            validate=True,
+        )
+    except (OSError, UnicodeError, ValueError) as exc:
+        raise SystemExit(f"Invalid analyzer gate patch payload: {exc}") from exc
+
+    analyzer_actual = hashlib.sha256(analyzer_compressed).hexdigest()
+    if analyzer_actual != analyzer_patch_sha256:
+        raise SystemExit(f"Analyzer gate patch checksum mismatch: {analyzer_actual}")
+
+    try:
+        analyzer_data = gzip.decompress(analyzer_compressed)
+    except (OSError, EOFError) as exc:
+        raise SystemExit(f"Analyzer gate patch is not valid gzip data: {exc}") from exc
+
+    analyzer_result = subprocess.run(
+        ["patch", "-d", str(app), "-p1"],
+        input=analyzer_data,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        check=False,
+    )
+    print(analyzer_result.stdout.decode("utf-8", errors="replace"), end="")
+    if analyzer_result.returncode:
+        raise SystemExit(
+            f"Failed to apply analyzer gate patch (exit {analyzer_result.returncode})."
+        )
+
     package_target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(PACKAGE_SOURCE, package_target)
     if "frame_sync:" not in (app / "pubspec.yaml").read_text(encoding="utf-8"):
@@ -115,7 +151,7 @@ def main() -> None:
     fixture_target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(fixture_source, fixture_target)
 
-    print("FRAME Sync Books integration applied; app patches 0037/0038, package and shared test fixture verified.")
+    print("FRAME Sync Books integration applied; app patches 0037/0038/0039, package and shared test fixture verified.")
 
 
 if __name__ == "__main__":
