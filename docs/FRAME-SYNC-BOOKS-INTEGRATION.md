@@ -11,6 +11,7 @@ This integration is intentionally a separate Draft PR based on the Books WebDAV 
 - The event identifies a book by a stable source UUIDv5 derived from the normalized HTTP(S) media-root URI, plus a path-relative resource key. Credentials, URL query strings, fragments, and user-info are not part of the identity.
 - Progress is stored as integer parts-per-million; the event journal and materialized read state either both commit or both roll back.
 - Existing schema-v6 databases migrate in place. Existing version-6 backup files remain accepted and are upgraded when opened.
+- The integration source applies a narrow follow-up compatibility patch for `pdfrx` 3.7.0, replacing the older boolean dark-mode argument with `const PdfDarkModeSettings()` without changing the intended dark rendering.
 
 ## What does not change
 
@@ -22,7 +23,7 @@ This integration is intentionally a separate Draft PR based on the Books WebDAV 
 
 ## Build and validation
 
-The CI workflow reconstructs the exact Books-enabled Flutter source, applies the checksum-verified integration patch, copies the tested `packages/frame_sync` Dart package, runs its tests independently, then builds and tests Android and macOS previews.
+The CI workflow reconstructs the exact Books-enabled Flutter source, applies checksum-verified patches 0037 and 0038, copies the tested `packages/frame_sync` Dart package and shared crypto fixture, runs package tests independently, then analyzes/tests the app and builds Android and macOS previews.
 
 The application integration is considered validated only after both platform jobs pass. A successful package-level conformance workflow alone does not prove the full Flutter app integration or real two-device synchronization.
 

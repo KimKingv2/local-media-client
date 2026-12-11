@@ -14,6 +14,6 @@ To include the FRAME Sync Books integration, run the second stage:
 python3 source/apply_frame_sync.py --app-src local-media-client
 ```
 
-The second stage verifies the compressed patch SHA-256, applies the schema-v7 Books progress integration, and copies the independently tested `packages/frame_sync` package into the reconstructed Flutter project. Its output directory must be the clean directory created by the reconstruction command.
+The second stage verifies the compressed patch SHA-256 values, applies patch 0037 for the schema-v7 Books progress integration, applies patch 0038 for the `pdfrx` 3.7 dark-mode API migration, and copies the independently tested `packages/frame_sync` package plus shared crypto fixture into the reconstructed Flutter project. Its output directory must be the clean directory created by the reconstruction command.
 
 The Android and macOS FRAME Sync integration workflow runs both stages before package tests and platform preview builds. Do not treat the base archive alone as the latest app source.

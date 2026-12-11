@@ -56,6 +56,48 @@ def main() -> None:
     if result.returncode:
         raise SystemExit(f"Failed to apply FRAME Sync Books patch (exit {result.returncode}).")
 
+    # Books originally used the boolean pdfrx darkMode API. pdfrx 3.7.0
+    # changed it to PdfDarkModeSettings; apply this narrow compatibility patch
+    # only to the reconstructed integration source, not the Books base branch.
+    compatibility_patch_path = (
+        ROOT / "source" / "patches" / "0038-pdfrx-dark-mode-settings.patch.gz.b64"
+    )
+    compatibility_sha256 = (
+        "a3918488d18e86e9982d31d63445be39e26dea6b6836d833718fceb3982a2597"
+    )
+    try:
+        compatibility_compressed = base64.b64decode(
+            compatibility_patch_path.read_text(encoding="ascii").strip(),
+            validate=True,
+        )
+    except (OSError, UnicodeError, ValueError) as exc:
+        raise SystemExit(f"Invalid pdfrx compatibility patch payload: {exc}") from exc
+
+    compatibility_actual = hashlib.sha256(compatibility_compressed).hexdigest()
+    if compatibility_actual != compatibility_sha256:
+        raise SystemExit(
+            f"pdfrx compatibility patch checksum mismatch: {compatibility_actual}"
+        )
+
+    try:
+        compatibility_data = gzip.decompress(compatibility_compressed)
+    except (OSError, EOFError) as exc:
+        raise SystemExit(f"pdfrx compatibility patch is not valid gzip data: {exc}") from exc
+
+    compatibility_result = subprocess.run(
+        ["patch", "-d", str(app), "-p1"],
+        input=compatibility_data,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        check=False,
+    )
+    print(compatibility_result.stdout.decode("utf-8", errors="replace"), end="")
+    if compatibility_result.returncode:
+        raise SystemExit(
+            "Failed to apply pdfrx compatibility patch "
+            f"(exit {compatibility_result.returncode})."
+        )
+
     package_target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(PACKAGE_SOURCE, package_target)
     if "frame_sync:" not in (app / "pubspec.yaml").read_text(encoding="utf-8"):
@@ -73,7 +115,7 @@ def main() -> None:
     fixture_target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(fixture_source, fixture_target)
 
-    print("FRAME Sync Books integration applied; package and shared test fixture copied, patch checksum verified.")
+    print("FRAME Sync Books integration applied; app patches 0037/0038, package and shared test fixture verified.")
 
 
 if __name__ == "__main__":
