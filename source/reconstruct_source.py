@@ -398,6 +398,12 @@ def reconstruct(output: Path) -> None:
         "Non-destructive missing-book scan retention",
     )
     apply_patch(output, patch_0035, "0035 non-destructive Books scan retention")
+    patch_0036 = verified_gzip_patch(
+        ROOT / "source" / "patches" / "0036-playback-location-import.patch.gz.b64",
+        "0f237b26a24dd1d1be000dcca60b994a8ae2fb0341220d8019d889a75878a470",
+        "Books reader PlaybackLocation import",
+    )
+    apply_patch(output, patch_0036, "0036 Books reader PlaybackLocation import")
 
     for backup in output.rglob("*.orig"):
         backup.unlink()
