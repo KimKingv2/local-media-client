@@ -36,7 +36,8 @@
         "properties": {
           "event_id": {
             "type": "string",
-            "format": "uuid"
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
           },
           "event_version": {
             "type": "integer",
@@ -54,7 +55,8 @@
           "causal": {
             "type": "object",
             "propertyNames": {
-              "format": "uuid"
+              "type": "string",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
             },
             "additionalProperties": {
               "type": "string",
@@ -96,7 +98,8 @@
                   },
                   "source_key": {
                     "type": "string",
-                    "format": "uuid"
+                    "format": "uuid",
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
                   },
                   "resource_key": {
                     "type": "string",
