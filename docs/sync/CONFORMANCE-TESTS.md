@@ -13,11 +13,30 @@ The JavaScript reference is in tool/sync/frame_sync_crypto.mjs. Run its independ
 The independent Dart package is in packages/frame_sync. Run it from that directory:
 
     dart pub get
-    dart format --output=none --set-exit-if-changed .
-    dart analyze
+    dart format .
+    dart analyze --fatal-infos
     dart test
 
 The Dart and JavaScript implementations both consume the same crypto fixture. The conformance workflow runs both suites independently whenever protocol, reference code or fixture files change. Their shared deterministic encryption vector must remain byte-for-byte identical.
+
+## Transactional local-store tests
+
+The Dart package uses `sqflite_common` and `sqflite_common_ffi` so its package-level database tests use the same `DatabaseExecutor` / `Transaction` abstraction as the Flutter app's existing `sqflite` integration.
+
+The current local-store implementation tests:
+
+- Additive, repeatable creation of the local device, event journal, encrypted outbox, remote cursor and inbox receipt tables.
+- Stable installation device identity and monotonic per-device sequence allocation.
+- Domain-write and local event-journal rollback in one caller-owned transaction.
+- Causal vectors built from already-applied remote cursors, excluding the event's own device.
+- Persisted encrypted envelope bytes reused unchanged across upload retries.
+- Atomic remote event journal, inbox receipt, caller materializer callback and cursor update.
+- Exact duplicate delivery is idempotent; a sequence gap or overlapping fork does not advance the cursor.
+- A domain-apply failure rolls back journal, inbox and cursor together.
+
+These are package-level SQLite tests. They do not establish that the existing Flutter app's schemaVersion 6 has been migrated to 7, or that its Books / Audio / Cinema repositories are wired to append sync events.
+
+Latest workflow: [Run 48707725746](https://github.com/KimKingv2/local-media-client/actions/runs/48707725746). Node.js 22 passed 8/8 tests; Dart 3.14.3 passed 18/18 tests (9 crypto + 9 local-store tests), formatter succeeded and `dart analyze --fatal-infos` reported no issues.
 
 ## Canonical JSON
 
