@@ -134,6 +134,43 @@ def main() -> None:
             f"Failed to apply analyzer gate patch (exit {analyzer_result.returncode})."
         )
 
+    sPM_patch_path = (
+        ROOT / "source" / "patches" / "0040-disable-swift-package-manager.patch.gz.b64"
+    )
+    sPM_patch_sha256 = (
+        "4665f8e8a7d8cffbeb2c326645d0922234bc8031866f2faded6eaff54f57a348"
+    )
+    try:
+        sPM_compressed = base64.b64decode(
+            sPM_patch_path.read_text(encoding="ascii").strip(),
+            validate=True,
+        )
+    except (OSError, UnicodeError, ValueError) as exc:
+        raise SystemExit(f"Invalid Swift Package Manager compatibility patch: {exc}") from exc
+
+    sPM_actual = hashlib.sha256(sPM_compressed).hexdigest()
+    if sPM_actual != sPM_patch_sha256:
+        raise SystemExit(f"Swift Package Manager patch checksum mismatch: {sPM_actual}")
+
+    try:
+        sPM_data = gzip.decompress(sPM_compressed)
+    except (OSError, EOFError) as exc:
+        raise SystemExit(f"Swift Package Manager patch is not valid gzip data: {exc}") from exc
+
+    sPM_result = subprocess.run(
+        ["patch", "-d", str(app), "-p1"],
+        input=sPM_data,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        check=False,
+    )
+    print(sPM_result.stdout.decode("utf-8", errors="replace"), end="")
+    if sPM_result.returncode:
+        raise SystemExit(
+            "Failed to apply Swift Package Manager compatibility patch "
+            f"(exit {sPM_result.returncode})."
+        )
+
     package_target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copytree(PACKAGE_SOURCE, package_target)
     if "frame_sync:" not in (app / "pubspec.yaml").read_text(encoding="utf-8"):
@@ -151,7 +188,7 @@ def main() -> None:
     fixture_target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(fixture_source, fixture_target)
 
-    print("FRAME Sync Books integration applied; app patches 0037/0038/0039, package and shared test fixture verified.")
+    print("FRAME Sync Books integration applied; app patches 0037/0038/0039/0040, package and shared test fixture verified.")
 
 
 if __name__ == "__main__":
