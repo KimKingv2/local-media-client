@@ -1,13 +1,19 @@
 # Flutter source bundle
 
-The base Flutter project is stored as eight base64 text fragments in `parts/`. Tracked patch files under `patches/` add the WebDAV source, catalogue, native MediaKit playback integration, and later playback/scanner/UI, directory-timeout, media-library/search/player-control improvements, TMDB metadata scraping, scan/sidecar/artwork-cache reliability fixes, interrupted-scan recovery, and local SQLite backup/restore.
+The base Flutter project is stored as eight base64 text fragments in `parts/`. Tracked patch files under `patches/` add the WebDAV source, catalogue, native MediaKit playback integration, Books reader, and later playback/scanner/UI and reliability fixes.
 
-From the repository root, reconstruct the exact buildable source with:
+From the repository root, reconstruct the Books-enabled source with:
 
 ```bash
 python3 source/reconstruct_source.py --output local-media-client
 ```
 
-The helper validates the base archive and every compressed/split patch with SHA-256 checksums, extracts the Flutter project, and applies patches in the same order as the GitHub Actions workflow. The output directory must be empty or not yet exist.
+To include the FRAME Sync Books integration, run the second stage:
 
-The Android and macOS GitHub Actions jobs call this helper directly. Avoid extracting only `parts/` and treating the result as the current app source: the later tracked patches are required.
+```bash
+python3 source/apply_frame_sync.py --app-src local-media-client
+```
+
+The second stage verifies the compressed patch SHA-256, applies the schema-v7 Books progress integration, and copies the independently tested `packages/frame_sync` package into the reconstructed Flutter project. Its output directory must be the clean directory created by the reconstruction command.
+
+The Android and macOS FRAME Sync integration workflow runs both stages before package tests and platform preview builds. Do not treat the base archive alone as the latest app source.

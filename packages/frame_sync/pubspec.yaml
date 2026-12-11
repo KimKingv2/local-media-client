@@ -1,0 +1,16 @@
+name: frame_sync
+description: Standalone FRAME Sync V1 protocol, cryptography and local store.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.11.0 <4.0.0"
+
+dependencies:
+  cryptography: ^2.9.0
+  sqflite_common: ^2.5.17
+  uuid: ^4.7.0
+
+dev_dependencies:
+  sqflite_common_ffi: ^2.4.7
+  test: ^1.34.0
