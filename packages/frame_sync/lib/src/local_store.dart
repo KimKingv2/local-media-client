@@ -5,7 +5,7 @@ const int maxEventPlaintextBytes = 64 * 1024;
 const int targetSegmentPlaintextBytes = 256 * 1024;
 const int maxSegmentEnvelopeBytes = 704 * 1024;
 
-final RegExp _syncEventType = RegExp(r'^[a-z][a-z0-9_-]*(?:\.[a-z][a-z0-9_-]*)+
+final RegExp _syncEventType = RegExp(r'^[a-z][a-z0-9_-]*([.][a-z][a-z0-9_-]*)+
 final RegExp _syncPositiveSequence = RegExp(r'^[1-9][0-9]{0,19}$');
 final RegExp _syncWatermark = RegExp(r'^(0|[1-9][0-9]{0,19})$');
 
@@ -169,9 +169,8 @@ class FrameSyncLocalStore {
 
   /// Returns the stable per-installation device ID, creating it once when absent.
   ///
-  /// The ID is stored in the same SQLite database as its sequence journal so
-  /// database backups preserve the complete writer stream. A restored copy on
-  /// a second physical device must be paired as a new device before syncing.
+  /// The ID is persisted beside its sequence journal. A database restored as
+  /// a second physical device must receive a new identity before it can sync.
   static Future<String> ensureLocalDevice(
     Transaction transaction, {
     DateTime? now,
@@ -252,7 +251,8 @@ class FrameSyncLocalStore {
       where: 'singleton = 1',
       limit: 1,
     );
-    if (localRows.isEmpty) {
+    if (localRows.isEmpty ||
+        localRows.single['device_id'] != localDeviceId) {
       throw StateError('Local FRAME Sync device initialization failed.');
     }
     var lastSequence = _parseSyncWatermark(
@@ -910,9 +910,8 @@ class FrameSyncLocalStore {
     canonicalJson(event);
   }
 
-  /// Canonicalizes a WebDAV/HTTP media root without copying authentication
-  /// material into event identity. Query, user-info and fragments are omitted.
-  /// A source's path is part of its identity and is normalized to a trailing slash.
+  /// Canonicalizes an HTTP(S) media-root URI for cross-device identity.
+  /// User-info, query parameters and fragments never enter the source key.
   static String canonicalSourceUri(String sourceUri) {
     final parsed = Uri.tryParse(sourceUri.trim());
     if (parsed == null ||
@@ -925,10 +924,10 @@ class FrameSyncLocalStore {
     final normalizedPath = parsed.normalizePath().path;
     var path = normalizedPath.isEmpty ? '/' : normalizedPath;
     if (!path.endsWith('/')) path = '$path/';
-    final isDefaultPort =
+    final defaultPort =
         (scheme == 'https' && parsed.port == 443) ||
         (scheme == 'http' && parsed.port == 80);
-    final port = parsed.hasPort && !isDefaultPort ? parsed.port : null;
+    final port = parsed.hasPort && !defaultPort ? parsed.port : null;
     return Uri(
       scheme: scheme,
       host: parsed.host.toLowerCase(),
@@ -937,11 +936,12 @@ class FrameSyncLocalStore {
     ).toString();
   }
 
-  /// Stable UUIDv5 source key shared by clients configured for the same root.
-  /// Credentials, query parameters and fragments never enter the key.
+  /// Stable UUIDv5 shared by clients configured for the same media root.
   static String stableSourceKeyForUri(String sourceUri) {
-    final canonical = canonicalSourceUri(sourceUri);
-    return _uuidGenerator.v5(Namespace.url.value, canonical);
+    return _uuidGenerator.v5(
+      Namespace.url.value,
+      canonicalSourceUri(sourceUri),
+    );
   }
 
   static void _validateEntityRef(Map<String, Object?> reference) {

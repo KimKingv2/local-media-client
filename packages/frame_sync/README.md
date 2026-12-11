@@ -31,7 +31,7 @@ Callers must perform a user-visible domain write and append its sync event
 inside the same SQLite transaction. Remote domain application, inbox receipt,
 event journal insertion and cursor update must likewise share one transaction.
 
-The package creates and persists a stable per-installation device ID on first use. It is not a secret. Restoring a database image onto a second physical device requires a new device-pairing/identity operation before that copy can sync. The Sync Space root key and
+The package creates and persists a stable per-installation device ID on first use. It is not a secret. A database restored onto a second physical device must receive a new identity before that copy can sync. The Sync Space root key and
 storage credentials are never persisted in these SQLite tables.
 
 ## Test

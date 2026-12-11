@@ -597,41 +597,54 @@ void main() {
   });
 
 
-  test('source identity is a stable UUIDv5 derived from the canonical media root', () {
-    final sourceKey = FrameSyncLocalStore.stableSourceKeyForUri(
+  test('canonical media root produces a stable UUIDv5 and omits credentials', () {
+    final key = FrameSyncLocalStore.stableSourceKeyForUri(
       'HTTPS://user:secret@EXAMPLE.TEST:443/dav?token=do-not-sync#fragment',
     );
-    expect(sourceKey, '3eba219c-84c4-5f59-a3f0-5d2d6e1857e2');
+    expect(key, '3eba219c-84c4-5f59-a3f0-5d2d6e1857e2');
     expect(
-      sourceKey,
+      key,
       FrameSyncLocalStore.stableSourceKeyForUri('https://example.test/dav/'),
     );
     expect(
-      FrameSyncLocalStore.canonicalSourceUri(
-        'https://example.test/dav/../dav',
-      ),
+      FrameSyncLocalStore.canonicalSourceUri('https://example.test/dav/../dav'),
       'https://example.test/dav/',
+    );
+    expect(
+      () => FrameSyncLocalStore.stableSourceKeyForUri('file:///local/books'),
+      throwsFormatException,
     );
   });
 
-  test('local event append creates a device identity when the database is new', () async {
+  test('first local event creates and persists a UUIDv4 device identity', () async {
     await database.delete('frame_sync_local_device');
-    late String deviceId;
+    late String createdDeviceId;
     await database.transaction((transaction) async {
       await FrameSyncLocalStore.appendLocalEvents(
         transaction,
         drafts: <LocalEventDraft>[
           LocalEventDraft(
             type: 'reading.progress.set',
-            payload: <String, Object?>{'progress_ratio_ppm': 420000},
+            entityRef: <String, Object?>{
+              'module': 'books',
+              'kind': 'book',
+              'source_key': FrameSyncLocalStore.stableSourceKeyForUri(
+                'https://example.test/dav/',
+              ),
+              'resource_key': 'path:Books/example.epub',
+            },
+            payload: <String, Object?>{
+              'progress_ratio_ppm': 420000,
+              'completed': false,
+            },
           ),
         ],
       );
       final rows = await transaction.query('frame_sync_local_device');
-      deviceId = rows.single['device_id']! as String;
+      createdDeviceId = rows.single['device_id']! as String;
     });
     expect(
-      deviceId,
+      createdDeviceId,
       matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}({
   required String eventId,
   required String seq,
@@ -683,6 +696,40 @@ Future<Uint8List> _makeRemoteEnvelope({
 
 }
 )),
+    );
+    expect(
+      await FrameSyncLocalStore.remoteCursor(
+        database,
+        spaceId: spaceId,
+        deviceId: remoteDeviceId,
+      ),
+      '0',
+    );
+    final persisted = await database.query('frame_sync_local_device');
+    expect(persisted.single['device_id'], createdDeviceId);
+    expect(persisted.single['last_seq'], '1');
+  });
+
+  test('entity source_key must be UUIDv5 rather than a device-local UUIDv4', () async {
+    await expectLater(
+      database.transaction((transaction) async {
+        await FrameSyncLocalStore.appendLocalEvents(
+          transaction,
+          drafts: <LocalEventDraft>[
+            LocalEventDraft(
+              type: 'reading.progress.set',
+              entityRef: <String, Object?>{
+                'module': 'books',
+                'kind': 'book',
+                'source_key': localDeviceId,
+                'resource_key': 'path:Books/example.epub',
+              },
+              payload: <String, Object?>{'progress_ratio_ppm': 1},
+            ),
+          ],
+        );
+      }),
+      throwsA(isA<FormatException>()),
     );
   });
 }
