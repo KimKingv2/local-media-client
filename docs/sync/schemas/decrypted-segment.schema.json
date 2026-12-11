@@ -22,7 +22,7 @@
       "maxItems": 100,
       "items": {
         "type": "object",
-        "additionalProperties": false,
+        "additionalProperties": true,
         "required": [
           "event_id",
           "event_version",
@@ -74,7 +74,7 @@
               },
               {
                 "type": "object",
-                "additionalProperties": false,
+                "additionalProperties": true,
                 "required": [
                   "module",
                   "kind",
