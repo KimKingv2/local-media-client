@@ -17,7 +17,8 @@ It is **not** a FRAME account service and does not host media files.
 
 - [Protocol V1](./PROTOCOL-V1.md): normative wire format, encryption, immutable journal, conflict semantics and provider contract.
 - [Conformance tests](./CONFORMANCE-TESTS.md): implementation and interoperability acceptance checklist.
-- [Schemas](./schemas/): machine-readable JSON Schema for the public segment envelope.
+- [Schemas](./schemas/): machine-readable JSON Schemas for the space manifest, encrypted segment envelope and decrypted segment payload.
+- [Fixture](./fixtures/crypto-segment-v1.json): deterministic cross-language HKDF/AES-256-GCM test vector. The key and nonce are public test values only.
 
 ## Status
 
