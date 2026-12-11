@@ -645,65 +645,7 @@ void main() {
     });
     expect(
       createdDeviceId,
-      matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}({
-  required String eventId,
-  required String seq,
-  int progress = 50,
-}) {
-  return <String, Object?>{
-    'event_id': eventId,
-    'event_version': 1,
-    'seq': seq,
-    'occurred_at': '2026-12-11T03:00:00.000Z',
-    'causal': <String, String>{},
-    'type': 'books.progress_updated',
-    'entity_ref': null,
-    'payload': <String, Object?>{'progress': progress},
-  };
-}
-
-Future<Uint8List> _makeRemoteEnvelope({
-  required String deviceId,
-  required String segmentId,
-  required int firstSeq,
-  required List<Map<String, Object?>> events,
-  required int nonceByte,
-}) async {
-  final first = BigInt.from(firstSeq);
-  final last = first + BigInt.from(events.length - 1);
-  final metadata = SegmentMetadata(
-    spaceId: spaceId,
-    deviceId: deviceId,
-    segmentId: segmentId,
-    firstSeq: first.toString(),
-    lastSeq: last.toString(),
-    eventCount: events.length,
-  );
-  final plaintext = utf8.encode(
-    canonicalJson(<String, Object?>{
-      'format': 'frame-sync-segment',
-      'segment_version': 1,
-      'events': events,
-    }),
-  );
-  final envelope = await encryptSegment(
-    rootKey: rootKey,
-    metadata: metadata,
-    plaintext: plaintext,
-    nonce: List<int>.generate(12, (index) => (nonceByte + index) & 0xff),
-  );
-  return Uint8List.fromList(utf8.encode(canonicalJson(envelope.toJson())));
-
-}
-)),
-    );
-    expect(
-      await FrameSyncLocalStore.remoteCursor(
-        database,
-        spaceId: spaceId,
-        deviceId: remoteDeviceId,
-      ),
-      '0',
+      matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')),
     );
     final persisted = await database.query('frame_sync_local_device');
     expect(persisted.single['device_id'], createdDeviceId);
