@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://frame.invalid/sync/v1/space-manifest.schema.json",
+  "title": "FRAME Sync V1 space manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol",
+    "protocol_version",
+    "space_id",
+    "created_at",
+    "crypto_suite",
+    "key_id"
+  ],
+  "properties": {
+    "protocol": {
+      "const": "frame-sync"
+    },
+    "protocol_version": {
+      "const": 1
+    },
+    "space_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "crypto_suite": {
+      "const": "HKDF-SHA-256+A256GCM"
+    },
+    "key_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    }
+  }
+}

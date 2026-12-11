@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://frame.invalid/sync/v1/segment-envelope.schema.json",
+  "title": "FRAME Sync V1 encrypted segment envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol",
+    "protocol_version",
+    "space_id",
+    "device_id",
+    "segment_id",
+    "first_seq",
+    "last_seq",
+    "event_count",
+    "key_id",
+    "algorithm",
+    "nonce",
+    "ciphertext"
+  ],
+  "properties": {
+    "protocol": {
+      "const": "frame-sync"
+    },
+    "protocol_version": {
+      "const": 1
+    },
+    "space_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "device_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "segment_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+    },
+    "first_seq": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,19}$",
+      "maxLength": 20
+    },
+    "last_seq": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,19}$",
+      "maxLength": 20
+    },
+    "event_count": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "key_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "algorithm": {
+      "const": "A256GCM"
+    },
+    "nonce": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{16}$"
+    },
+    "ciphertext": {
+      "type": "string",
+      "minLength": 22,
+      "pattern": "^[A-Za-z0-9_-]+$"
+    }
+  }
+}

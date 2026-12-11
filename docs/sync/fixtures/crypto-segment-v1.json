@@ -1,0 +1,51 @@
+{
+  "name": "FRAME Sync V1 deterministic AES-256-GCM interoperability vector",
+  "warning": "TEST KEY ONLY. This deterministic root key and nonce are public test data. Never reuse this nonce/key pair in production.",
+  "derivation": {
+    "ikm_root_key_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "salt_utf8": "11111111-2222-4333-8444-555555555555",
+    "info_utf8": "FRAME-Sync-V1/segment-encryption",
+    "derived_key_hex": "b7b966b905e708b56d5a647c37b846e08bee181e38b42da5dfb8d503e9e63a1c",
+    "key_id": "630dcd2966c4336691125448bbb25b4f"
+  },
+  "associated_data": {
+    "fields": {
+      "protocol": "frame-sync",
+      "protocol_version": 1,
+      "space_id": "11111111-2222-4333-8444-555555555555",
+      "device_id": "66666666-7777-4888-8999-aaaaaaaaaaaa",
+      "segment_id": "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff",
+      "first_seq": "1",
+      "last_seq": "1",
+      "event_count": 1,
+      "key_id": "630dcd2966c4336691125448bbb25b4f",
+      "algorithm": "A256GCM"
+    },
+    "jcs_utf8": "{\"algorithm\":\"A256GCM\",\"device_id\":\"66666666-7777-4888-8999-aaaaaaaaaaaa\",\"event_count\":1,\"first_seq\":\"1\",\"key_id\":\"630dcd2966c4336691125448bbb25b4f\",\"last_seq\":\"1\",\"protocol\":\"frame-sync\",\"protocol_version\":1,\"segment_id\":\"bbbbbbbb-cccc-4ddd-8eee-ffffffffffff\",\"space_id\":\"11111111-2222-4333-8444-555555555555\"}"
+  },
+  "plaintext": {
+    "jcs_utf8": "{\"events\":[{\"causal\":{},\"entity_ref\":{\"kind\":\"movie\",\"module\":\"cinema\",\"resource_key\":\"path:Movies/Example.mkv\",\"source_key\":\"cccccccc-cccc-4ccc-8ccc-cccccccccccc\"},\"event_id\":\"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa\",\"event_version\":1,\"occurred_at\":\"2026-12-11T00:00:00.000Z\",\"payload\":{\"value\":true},\"seq\":\"1\",\"type\":\"favorite.set\"}],\"format\":\"frame-sync-segment\",\"segment_version\":1}",
+    "hex": "7b226576656e7473223a5b7b2263617573616c223a7b7d2c22656e746974795f726566223a7b226b696e64223a226d6f766965222c226d6f64756c65223a2263696e656d61222c227265736f757263655f6b6579223a22706174683a4d6f766965732f4578616d706c652e6d6b76222c22736f757263655f6b6579223a2263636363636363632d636363632d346363632d386363632d636363636363636363636363227d2c226576656e745f6964223a2261616161616161612d616161612d346161612d386161612d616161616161616161616161222c226576656e745f76657273696f6e223a312c226f636375727265645f6174223a22323032362d31322d31315430303a30303a30302e3030305a222c227061796c6f6164223a7b2276616c7565223a747275657d2c22736571223a2231222c2274797065223a226661766f726974652e736574227d5d2c22666f726d6174223a226672616d652d73796e632d7365676d656e74222c227365676d656e745f76657273696f6e223a317d"
+  },
+  "encryption": {
+    "algorithm": "A256GCM",
+    "nonce_hex": "000102030405060708090a0b",
+    "nonce_base64url": "AAECAwQFBgcICQoL",
+    "ciphertext_and_tag_hex": "cf753988fab033cc624cad4f5e20973dcc305b3ad1a7406b1efcd0382e7596bfad4fb51c0a53f69803a23d057ef294bb846cd221a31fc761c43591acf73f94baa902fa32cc82e7e8c2662751523b89cd4041f7581c1c9aef0bb65d4d35d946b92de051c814292b7f79df4834d0afae79351a6e0de590f4c9d65590d6dd146be8feb3137ed389e55a7501b1d7b3dd90dbbd0ad757f2ceff1695c95c180a56ab8beb62963004702f59ba0c494ff8da922c3d93aa92d34883ff0845806bbde29126867f2876906fbacedbb839c6955425ebe99c674d2191b49cecf16a02494086187a2937ef02a4c7e6648e8aaee50283fb97bff2dd03f2375e9a31800161074f0b8310b4e281d6ce17ea87bb5295745a06211350182f9303531c768ab4f8f41fde89ddcae861c0b139b9317c69b7b3568ae3fc193b0e46f762cee964c7a76fc7bdb7bc665c5e1066d3c41f337158d18dd19edac7bea93b06bc5938e355f405af60df1d7b7499993412eb5267d99c5e02ddd8af57d7ce95cd2c14fcf27dc18a1ce7a017d43e79f75624692317b66a81c3",
+    "ciphertext_base64url": "z3U5iPqwM8xiTK1PXiCXPcwwWzrRp0BrHvzQOC51lr-tT7UcClP2mAOiPQV-8pS7hGzSIaMfx2HENZGs9z-UuqkC-jLMgufowmYnUVI7ic1AQfdYHBya7wu2XU012Ua5LeBRyBQpK39530g00K-ueTUabg3lkPTJ1lWQ1t0Ua-j-sxN-04nlWnUBsdez3ZDbvQrXV_LO_xaVyVwYClari-tiljAEcC9ZugxJT_jakiw9k6qS00iD_whFgGu94pEmhn8odpBvus7buDnGlVQl6-mcZ00hkbSc7PFqAklAhhh6KTfvAqTH5mSOiq7lAoP7l7_y3QPyN16aMYABYQdPC4MQtOKB1s4X6oe7UpV0WgYhE1AYL5MDUxx2irT49B_eid3K6GHAsTm5MXxpt7NWiuP8GTsORvdizulkx6dvx723vGZcXhBm08QfM3FY0Y3RntrHvqk7BrxZOONV9AWvYN8de3SZmTQS61Jn2ZxeAt3Yr1fXzpXNLBT88n3BihznoBfUPnn3ViRpIxe2aoHD"
+  },
+  "expected_envelope": {
+    "protocol": "frame-sync",
+    "protocol_version": 1,
+    "space_id": "11111111-2222-4333-8444-555555555555",
+    "device_id": "66666666-7777-4888-8999-aaaaaaaaaaaa",
+    "segment_id": "bbbbbbbb-cccc-4ddd-8eee-ffffffffffff",
+    "first_seq": "1",
+    "last_seq": "1",
+    "event_count": 1,
+    "key_id": "630dcd2966c4336691125448bbb25b4f",
+    "algorithm": "A256GCM",
+    "nonce": "AAECAwQFBgcICQoL",
+    "ciphertext": "z3U5iPqwM8xiTK1PXiCXPcwwWzrRp0BrHvzQOC51lr-tT7UcClP2mAOiPQV-8pS7hGzSIaMfx2HENZGs9z-UuqkC-jLMgufowmYnUVI7ic1AQfdYHBya7wu2XU012Ua5LeBRyBQpK39530g00K-ueTUabg3lkPTJ1lWQ1t0Ua-j-sxN-04nlWnUBsdez3ZDbvQrXV_LO_xaVyVwYClari-tiljAEcC9ZugxJT_jakiw9k6qS00iD_whFgGu94pEmhn8odpBvus7buDnGlVQl6-mcZ00hkbSc7PFqAklAhhh6KTfvAqTH5mSOiq7lAoP7l7_y3QPyN16aMYABYQdPC4MQtOKB1s4X6oe7UpV0WgYhE1AYL5MDUxx2irT49B_eid3K6GHAsTm5MXxpt7NWiuP8GTsORvdizulkx6dvx723vGZcXhBm08QfM3FY0Y3RntrHvqk7BrxZOONV9AWvYN8de3SZmTQS61Jn2ZxeAt3Yr1fXzpXNLBT88n3BihznoBfUPnn3ViRpIxe2aoHD"
+  }
+}
