@@ -50,7 +50,7 @@ String _canonicalJson(Object? value, Set<Object> ancestors) {
       throw ArgumentError('Circular JSON structure');
     }
     try {
-      return '[\${value.map((item) => _canonicalJson(item, ancestors)).join(',')}]';
+      return '[${value.map((item) => _canonicalJson(item, ancestors)).join(',')}]';
     } finally {
       ancestors.remove(value);
     }
@@ -71,9 +71,9 @@ String _canonicalJson(Object? value, Set<Object> ancestors) {
       keys.sort((a, b) => a.compareTo(b));
       final members = <String>[];
       for (final key in keys) {
-        members.add('\${jsonEncode(key)}:\${_canonicalJson(value[key], ancestors)}');
+        members.add('${jsonEncode(key)}:${_canonicalJson(value[key], ancestors)}');
       }
-      return '{\${members.join(',')}}';
+      return '{${members.join(',')}}';
     } finally {
       ancestors.remove(value);
     }
@@ -275,7 +275,7 @@ class SegmentEnvelope {
     };
     for (final entry in values.entries) {
       if (entry.value is! String) {
-        throw FormatException('Invalid \${entry.key}');
+        throw FormatException('Invalid ${entry.key}');
       }
     }
     final envelope = SegmentEnvelope._(
