@@ -452,4 +452,3 @@ Future<Uint8List> decryptSegment({
   }
   return Uint8List.fromList(cleartext);
 }
-
