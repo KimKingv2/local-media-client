@@ -217,7 +217,7 @@ export async function encryptSegment({
     key_id: derived.keyId,
     algorithm: "A256GCM",
     nonce: base64UrlEncode(nonceBytes),
-    ciphertext: ""
+    ciphertext: "AA"
   };
   validateEnvelopeMetadata(envelope);
 
