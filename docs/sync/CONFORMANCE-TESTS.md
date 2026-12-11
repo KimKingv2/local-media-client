@@ -1,6 +1,6 @@
 # FRAME Sync V1 Conformance Tests
 
-Both Dart and JavaScript implementations must pass the same language-neutral fixtures. A green unit-test suite in one language is not sufficient to establish interoperability.
+Both Dart and JavaScript implementations must pass the same language-neutral fixtures. A green unit-test suite in one language is not sufficient to establish interoperability. The deterministic crypto vector is [crypto-segment-v1.json](./fixtures/crypto-segment-v1.json); its root key and nonce are public test data and must never be reused in production.
 
 ## Canonical JSON
 
