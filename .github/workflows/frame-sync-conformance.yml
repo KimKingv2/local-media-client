@@ -50,20 +50,9 @@ jobs:
         working-directory: packages/frame_sync
         run: dart pub get
 
-      - name: Format and verify Dart sources
+      - name: Check Dart formatting
         working-directory: packages/frame_sync
-        run: |
-          dart format .
-          dart format --output=none --set-exit-if-changed .
-
-      - name: Export formatted sources for review
-        working-directory: packages/frame_sync
-        run: |
-          for file in lib/frame_sync.dart test/frame_sync_crypto_test.dart; do
-            echo "===FRAME_SYNC_FILE_BEGIN:$file==="
-            cat "$file"
-            echo "===FRAME_SYNC_FILE_END:$file==="
-          done
+        run: dart format --output=none --set-exit-if-changed .
 
       - name: Analyze Dart package
         working-directory: packages/frame_sync

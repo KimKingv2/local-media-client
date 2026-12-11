@@ -32,7 +32,11 @@ String _canonicalJson(Object? value, Set<Object> ancestors) {
   }
   if (value is int) {
     if (value.abs() > _maxSafeInteger) {
-      throw ArgumentError.value(value, 'value', 'Integer exceeds the safe JSON range');
+      throw ArgumentError.value(
+        value,
+        'value',
+        'Integer exceeds the safe JSON range',
+      );
     }
     return value == 0 ? '0' : value.toString();
   }
@@ -40,7 +44,11 @@ String _canonicalJson(Object? value, Set<Object> ancestors) {
     if (!value.isFinite ||
         value != value.truncateToDouble() ||
         value.abs() > _maxSafeInteger) {
-      throw ArgumentError.value(value, 'value', 'Only safe integer JSON numbers are permitted');
+      throw ArgumentError.value(
+        value,
+        'value',
+        'Only safe integer JSON numbers are permitted',
+      );
     }
     final integer = value.toInt();
     return integer == 0 ? '0' : integer.toString();
@@ -71,7 +79,9 @@ String _canonicalJson(Object? value, Set<Object> ancestors) {
       keys.sort((a, b) => a.compareTo(b));
       final members = <String>[];
       for (final key in keys) {
-        members.add('${jsonEncode(key)}:${_canonicalJson(value[key], ancestors)}');
+        members.add(
+          '${jsonEncode(key)}:${_canonicalJson(value[key], ancestors)}',
+        );
       }
       return '{${members.join(',')}}';
     } finally {
@@ -165,7 +175,9 @@ class SegmentMetadata {
       throw const FormatException('last_seq precedes first_seq');
     }
     if (last - first + BigInt.one != BigInt.from(eventCount)) {
-      throw const FormatException('Sequence range is not contiguous with event_count');
+      throw const FormatException(
+        'Sequence range is not contiguous with event_count',
+      );
     }
   }
 
@@ -176,9 +188,7 @@ class SegmentMetadata {
   final String lastSeq;
   final int eventCount;
 
-  Map<String, Object?> toAssociatedDataFields({
-    required String keyId,
-  }) {
+  Map<String, Object?> toAssociatedDataFields({required String keyId}) {
     return <String, Object?>{
       'protocol': 'frame-sync',
       'protocol_version': 1,
@@ -294,32 +304,32 @@ class SegmentEnvelope {
   }
 
   Map<String, Object?> toJson() => <String, Object?>{
-        'protocol': 'frame-sync',
-        'protocol_version': 1,
-        'space_id': spaceId,
-        'device_id': deviceId,
-        'segment_id': segmentId,
-        'first_seq': firstSeq,
-        'last_seq': lastSeq,
-        'event_count': eventCount,
-        'key_id': keyId,
-        'algorithm': 'A256GCM',
-        'nonce': nonce,
-        'ciphertext': ciphertext,
-      };
+    'protocol': 'frame-sync',
+    'protocol_version': 1,
+    'space_id': spaceId,
+    'device_id': deviceId,
+    'segment_id': segmentId,
+    'first_seq': firstSeq,
+    'last_seq': lastSeq,
+    'event_count': eventCount,
+    'key_id': keyId,
+    'algorithm': 'A256GCM',
+    'nonce': nonce,
+    'ciphertext': ciphertext,
+  };
 
   Map<String, Object?> associatedDataFields() => <String, Object?>{
-        'protocol': 'frame-sync',
-        'protocol_version': 1,
-        'space_id': spaceId,
-        'device_id': deviceId,
-        'segment_id': segmentId,
-        'first_seq': firstSeq,
-        'last_seq': lastSeq,
-        'event_count': eventCount,
-        'key_id': keyId,
-        'algorithm': 'A256GCM',
-      };
+    'protocol': 'frame-sync',
+    'protocol_version': 1,
+    'space_id': spaceId,
+    'device_id': deviceId,
+    'segment_id': segmentId,
+    'first_seq': firstSeq,
+    'last_seq': lastSeq,
+    'event_count': eventCount,
+    'key_id': keyId,
+    'algorithm': 'A256GCM',
+  };
 
   void validate() {
     SegmentMetadata(
@@ -347,7 +357,9 @@ class SegmentEnvelope {
       throw const FormatException('AES-GCM ciphertext is shorter than its tag');
     }
     if (encryptedBytes.length > maxSegmentPlaintextBytes + 16) {
-      throw const FormatException('Segment ciphertext exceeds the 512 KiB plaintext limit');
+      throw const FormatException(
+        'Segment ciphertext exceeds the 512 KiB plaintext limit',
+      );
     }
   }
 }
@@ -372,15 +384,17 @@ Future<SegmentEnvelope> encryptSegment({
     spaceId: metadata.spaceId,
   );
   final cipher = AesGcm.with256bits(nonceLength: 12);
-  final nonceBytes = nonce == null ? cipher.newNonce() : Uint8List.fromList(nonce);
+  final nonceBytes = nonce == null
+      ? cipher.newNonce()
+      : Uint8List.fromList(nonce);
   if (nonceBytes.length != 12) {
     throw const FormatException('AES-GCM nonce must be exactly 12 bytes');
   }
   _validateBytes(nonceBytes, 'AES-GCM nonce');
 
-  final aad = utf8.encode(canonicalJson(
-    metadata.toAssociatedDataFields(keyId: derived.keyId),
-  ));
+  final aad = utf8.encode(
+    canonicalJson(metadata.toAssociatedDataFields(keyId: derived.keyId)),
+  );
   final secretBox = await cipher.encrypt(
     plaintext,
     secretKey: SecretKey(derived.bytes),
@@ -430,13 +444,12 @@ Future<Uint8List> decryptSegment({
     mac: Mac(ciphertextAndTag.sublist(tagOffset)),
   );
   final aad = utf8.encode(canonicalJson(envelope.associatedDataFields()));
-  final cleartext = await AesGcm.with256bits(nonceLength: 12).decrypt(
-    secretBox,
-    secretKey: SecretKey(derived.bytes),
-    aad: aad,
-  );
+  final cleartext = await AesGcm.with256bits(
+    nonceLength: 12,
+  ).decrypt(secretBox, secretKey: SecretKey(derived.bytes), aad: aad);
   if (cleartext.length > maxSegmentPlaintextBytes) {
     throw const FormatException('Segment plaintext exceeds 512 KiB');
   }
   return Uint8List.fromList(cleartext);
 }
+

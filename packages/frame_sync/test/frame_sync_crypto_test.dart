@@ -33,21 +33,32 @@ SegmentMetadata _metadata({
 
 void main() {
   setUpAll(() async {
-    fixture = jsonDecode(
-      await File('../../docs/sync/fixtures/crypto-segment-v1.json').readAsString(),
-    ) as Map<String, dynamic>;
-    associatedFields = fixture['associated_data']['fields'] as Map<String, dynamic>;
+    fixture =
+        jsonDecode(
+              await File(
+                '../../docs/sync/fixtures/crypto-segment-v1.json',
+              ).readAsString(),
+            )
+            as Map<String, dynamic>;
+    associatedFields =
+        fixture['associated_data']['fields'] as Map<String, dynamic>;
     rootKey = _hexBytes(fixture['derivation']['ikm_root_key_hex'] as String);
   });
 
-  test('restricted JCS output matches the shared AAD and plaintext fixtures', () {
-    expect(canonicalJson(associatedFields), fixture['associated_data']['jcs_utf8']);
-    final payload = jsonDecode(fixture['plaintext']['jcs_utf8'] as String);
-    expect(canonicalJson(payload), fixture['plaintext']['jcs_utf8']);
-    expect(canonicalJson(1.0), '1');
-    expect(() => canonicalJson(1.5), throwsArgumentError);
-    expect(() => canonicalJson(9007199254740992), throwsArgumentError);
-  });
+  test(
+    'restricted JCS output matches the shared AAD and plaintext fixtures',
+    () {
+      expect(
+        canonicalJson(associatedFields),
+        fixture['associated_data']['jcs_utf8'],
+      );
+      final payload = jsonDecode(fixture['plaintext']['jcs_utf8'] as String);
+      expect(canonicalJson(payload), fixture['plaintext']['jcs_utf8']);
+      expect(canonicalJson(1.0), '1');
+      expect(() => canonicalJson(1.5), throwsArgumentError);
+      expect(() => canonicalJson(9007199254740992), throwsArgumentError);
+    },
+  );
 
   test('base64url codec uses canonical unpadded encoding', () {
     final nonce = List<int>.generate(12, (index) => index);
@@ -70,19 +81,22 @@ void main() {
     expect(result.keyId, fixture['derivation']['key_id']);
   });
 
-  test('AES-256-GCM encryption matches the deterministic wire vector', () async {
-    final plaintext = utf8.encode(fixture['plaintext']['jcs_utf8'] as String);
-    final nonce = decodeBase64Url(
-      fixture['encryption']['nonce_base64url'] as String,
-    );
-    final envelope = await encryptSegment(
-      rootKey: rootKey,
-      metadata: _metadata(),
-      plaintext: plaintext,
-      nonce: nonce,
-    );
-    expect(envelope.toJson(), fixture['expected_envelope']);
-  });
+  test(
+    'AES-256-GCM encryption matches the deterministic wire vector',
+    () async {
+      final plaintext = utf8.encode(fixture['plaintext']['jcs_utf8'] as String);
+      final nonce = decodeBase64Url(
+        fixture['encryption']['nonce_base64url'] as String,
+      );
+      final envelope = await encryptSegment(
+        rootKey: rootKey,
+        metadata: _metadata(),
+        plaintext: plaintext,
+        nonce: nonce,
+      );
+      expect(envelope.toJson(), fixture['expected_envelope']);
+    },
+  );
 
   test('Dart decrypts the shared JavaScript AES-GCM fixture', () async {
     final expected = fixture['expected_envelope'] as Map<String, dynamic>;
@@ -139,15 +153,15 @@ void main() {
       Map<String, Object?>.from(expected),
     );
     await expectLater(
-      decryptSegment(
-        rootKey: List<int>.filled(32, 0x42),
-        envelope: envelope,
+      decryptSegment(rootKey: List<int>.filled(32, 0x42), envelope: envelope),
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'message',
+          contains('key ID mismatch'),
+        ),
       ),
-      throwsA(isA<FormatException>().having(
-        (error) => error.message,
-        'message',
-        contains('key ID mismatch'),
-      )),
     );
   });
 }
+
