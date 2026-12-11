@@ -9,7 +9,7 @@ reference and transactional local persistence layer.
 - Canonical, unpadded base64url encoding.
 - Per-space HKDF-SHA-256 key derivation and key identifier.
 - AES-256-GCM segment encryption/decryption with authenticated metadata.
-- UUIDv4, uint64 sequence range, event-count, nonce, tag and payload-size checks.
+- UUIDv4 device/segment IDs, deterministic UUIDv5 media-source keys, uint64 sequence range, event-count, nonce, tag and payload-size checks.
 - Shared fixture tests against the JavaScript reference.
 - SQLite schema for the local append-only event journal, durable encrypted
   outbox, immutable inbox segment receipts and per-space remote cursors.
@@ -31,8 +31,7 @@ Callers must perform a user-visible domain write and append its sync event
 inside the same SQLite transaction. Remote domain application, inbox receipt,
 event journal insertion and cursor update must likewise share one transaction.
 
-The app owns the stable per-installation device ID and supplies it when
-initializing the package. It is not a secret. The Sync Space root key and
+The package creates and persists a stable per-installation device ID on first use. It is not a secret. Restoring a database image onto a second physical device requires a new device-pairing/identity operation before that copy can sync. The Sync Space root key and
 storage credentials are never persisted in these SQLite tables.
 
 ## Test

@@ -9,6 +9,7 @@ environment:
 dependencies:
   cryptography: ^2.9.0
   sqflite_common: ^2.5.17
+  uuid: ^4.7.0
 
 dev_dependencies:
   sqflite_common_ffi: ^2.4.7

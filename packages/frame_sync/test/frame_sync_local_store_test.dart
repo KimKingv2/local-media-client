@@ -596,6 +596,95 @@ void main() {
     }
   });
 
+
+  test('source identity is a stable UUIDv5 derived from the canonical media root', () {
+    final sourceKey = FrameSyncLocalStore.stableSourceKeyForUri(
+      'HTTPS://user:secret@EXAMPLE.TEST:443/dav?token=do-not-sync#fragment',
+    );
+    expect(sourceKey, '3eba219c-84c4-5f59-a3f0-5d2d6e1857e2');
+    expect(
+      sourceKey,
+      FrameSyncLocalStore.stableSourceKeyForUri('https://example.test/dav/'),
+    );
+    expect(
+      FrameSyncLocalStore.canonicalSourceUri(
+        'https://example.test/dav/../dav',
+      ),
+      'https://example.test/dav/',
+    );
+  });
+
+  test('local event append creates a device identity when the database is new', () async {
+    await database.delete('frame_sync_local_device');
+    late String deviceId;
+    await database.transaction((transaction) async {
+      await FrameSyncLocalStore.appendLocalEvents(
+        transaction,
+        drafts: <LocalEventDraft>[
+          LocalEventDraft(
+            type: 'reading.progress.set',
+            payload: <String, Object?>{'progress_ratio_ppm': 420000},
+          ),
+        ],
+      );
+      final rows = await transaction.query('frame_sync_local_device');
+      deviceId = rows.single['device_id']! as String;
+    });
+    expect(
+      deviceId,
+      matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}({
+  required String eventId,
+  required String seq,
+  int progress = 50,
+}) {
+  return <String, Object?>{
+    'event_id': eventId,
+    'event_version': 1,
+    'seq': seq,
+    'occurred_at': '2026-12-11T03:00:00.000Z',
+    'causal': <String, String>{},
+    'type': 'books.progress_updated',
+    'entity_ref': null,
+    'payload': <String, Object?>{'progress': progress},
+  };
+}
+
+Future<Uint8List> _makeRemoteEnvelope({
+  required String deviceId,
+  required String segmentId,
+  required int firstSeq,
+  required List<Map<String, Object?>> events,
+  required int nonceByte,
+}) async {
+  final first = BigInt.from(firstSeq);
+  final last = first + BigInt.from(events.length - 1);
+  final metadata = SegmentMetadata(
+    spaceId: spaceId,
+    deviceId: deviceId,
+    segmentId: segmentId,
+    firstSeq: first.toString(),
+    lastSeq: last.toString(),
+    eventCount: events.length,
+  );
+  final plaintext = utf8.encode(
+    canonicalJson(<String, Object?>{
+      'format': 'frame-sync-segment',
+      'segment_version': 1,
+      'events': events,
+    }),
+  );
+  final envelope = await encryptSegment(
+    rootKey: rootKey,
+    metadata: metadata,
+    plaintext: plaintext,
+    nonce: List<int>.generate(12, (index) => (nonceByte + index) & 0xff),
+  );
+  return Uint8List.fromList(utf8.encode(canonicalJson(envelope.toJson())));
+
+}
+)),
+    );
+  });
 }
 
 Map<String, Object?> _event({
