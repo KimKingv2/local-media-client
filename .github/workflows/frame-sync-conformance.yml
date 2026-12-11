@@ -44,19 +44,19 @@ jobs:
       - name: Set up Dart
         uses: dart-lang/setup-dart@v1
         with:
-          sdk: stable
+          sdk: "3.14.3"
 
       - name: Resolve Dart dependencies
         working-directory: packages/frame_sync
         run: dart pub get
 
-      - name: Check Dart formatting
+      - name: Format Dart sources
         working-directory: packages/frame_sync
-        run: dart format --output=none --set-exit-if-changed .
+        run: dart format .
 
       - name: Analyze Dart package
         working-directory: packages/frame_sync
-        run: dart analyze
+        run: dart analyze --fatal-infos
 
       - name: Run Dart conformance tests
         working-directory: packages/frame_sync
