@@ -1,8 +1,10 @@
 
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:frame_sync/frame_sync.dart';
+import 'package:sqflite_common/sqlite_api.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:test/test.dart';
 
@@ -534,4 +536,116 @@ Future<Uint8List> _makeRemoteEnvelope({
     nonce: List<int>.generate(12, (index) => (nonceByte + index) & 0xff),
   );
   return Uint8List.fromList(utf8.encode(canonicalJson(envelope.toJson())));
+
+  test('device sequence, outbox bytes and remote cursor survive database reopen', () async {
+    final directory = await Directory.systemTemp.createTemp(
+      'frame-sync-persistence-',
+    );
+    Database? persistentDatabase;
+    try {
+      final databasePath =
+          directory.path + Platform.pathSeparator + 'frame-sync.sqlite3';
+      persistentDatabase = await databaseFactoryFfi.openDatabase(databasePath);
+      await FrameSyncLocalStore.createSchema(persistentDatabase);
+      await persistentDatabase.transaction(
+        (transaction) => FrameSyncLocalStore.initializeLocalDevice(
+          transaction,
+          deviceId: localDeviceId,
+          now: DateTime.utc(2026, 12, 11),
+        ),
+      );
+
+      await persistentDatabase.transaction((transaction) async {
+        await FrameSyncLocalStore.appendLocalEvents(
+          transaction,
+          spaceId: spaceId,
+          drafts: <LocalEventDraft>[
+            LocalEventDraft(
+              eventId: 'e0000000-0000-4000-8000-000000000001',
+              type: 'books.progress_updated',
+              payload: <String, Object?>{'progress': 63},
+            ),
+          ],
+        );
+      });
+
+      late OutboxSegment savedOutbox;
+      await persistentDatabase.transaction((transaction) async {
+        savedOutbox = (await FrameSyncLocalStore.prepareNextOutboxSegment(
+          transaction,
+          spaceId: spaceId,
+          rootKey: rootKey,
+          segmentId: 'f0000000-0000-4000-8000-000000000001',
+          nonce: List<int>.generate(12, (index) => index + 0x60),
+        ))!;
+      });
+
+      const remoteSegmentId = '10000000-0000-4000-8000-000000000010';
+      final remoteBytes = await _makeRemoteEnvelope(
+        deviceId: remoteDeviceId,
+        segmentId: remoteSegmentId,
+        firstSeq: 1,
+        events: <Map<String, Object?>>[
+          _event(
+            eventId: '20000000-0000-4000-8000-000000000010',
+            seq: '1',
+          ),
+        ],
+        nonceByte: 0x71,
+      );
+      await persistentDatabase.transaction(
+        (transaction) => FrameSyncLocalStore.applyRemoteSegment(
+          transaction,
+          rootKey: rootKey,
+          envelopeBytes: remoteBytes,
+          objectKey: FrameSyncLocalStore.objectKeyFor(
+            spaceId: spaceId,
+            deviceId: remoteDeviceId,
+            firstSeq: '1',
+            lastSeq: '1',
+            segmentId: remoteSegmentId,
+          ),
+          applyEvent: (_, __) {},
+        ),
+      );
+
+      await persistentDatabase.close();
+      persistentDatabase = null;
+
+      persistentDatabase = await databaseFactoryFfi.openDatabase(databasePath);
+      final deviceRows = await persistentDatabase.query(
+        'frame_sync_local_device',
+        columns: <String>['device_id', 'last_seq'],
+        where: 'singleton = 1',
+      );
+      expect(deviceRows.single['device_id'], localDeviceId);
+      expect(deviceRows.single['last_seq'], '1');
+
+      final journalRows = await persistentDatabase.query('frame_sync_events');
+      expect(journalRows, hasLength(2));
+
+      final pending = await FrameSyncLocalStore.listPendingOutbox(
+        persistentDatabase,
+        spaceId: spaceId,
+      );
+      expect(pending, hasLength(1));
+      expect(pending.single.segmentId, savedOutbox.segmentId);
+      expect(pending.single.envelopeBytes, savedOutbox.envelopeBytes);
+
+      expect(
+        await FrameSyncLocalStore.remoteCursor(
+          persistentDatabase,
+          spaceId: spaceId,
+          deviceId: remoteDeviceId,
+        ),
+        '1',
+      );
+    } finally {
+      if (persistentDatabase != null) {
+        await persistentDatabase.close();
+      }
+      await directory.delete(recursive: true);
+    }
+  });
+
 }
