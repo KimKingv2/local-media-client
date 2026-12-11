@@ -19,10 +19,11 @@ It is **not** a FRAME account service and does not host media files.
 - [Conformance tests](./CONFORMANCE-TESTS.md): implementation and interoperability acceptance checklist.
 - [Schemas](./schemas/): machine-readable JSON Schemas for the space manifest, encrypted segment envelope and decrypted segment payload.
 - [Fixture](./fixtures/crypto-segment-v1.json): deterministic cross-language HKDF/AES-256-GCM test vector. The key and nonce are public test values only.
-- [JavaScript crypto reference](../../tool/sync/frame_sync_crypto.mjs) and [Node conformance tests](../../tool/sync/frame_sync_crypto.test.mjs): executable JCS/HKDF/AES-GCM reference implementation, not yet wired into the product UI or local database.
+- [JavaScript crypto reference](../../tool/sync/frame_sync_crypto.mjs) and [Node conformance tests](../../tool/sync/frame_sync_crypto.test.mjs).
+- [Dart crypto package](../../packages/frame_sync): independent Dart JCS/HKDF/AES-GCM implementation and shared-fixture tests.
 
 ## Status
 
-**Draft protocol; product integration not implemented.** The current branch contains the normative protocol draft plus a tested, standalone JavaScript crypto reference. It does not modify the app's SQLite schema, WebDAV media provider or MediaKit player.
+**Draft protocol; product integration not implemented.** The branch now contains standalone JavaScript and Dart cryptographic references that target the same fixture. CI runs both suites independently. SQLite persistence, transactional outbox/cursors, provider adapters, product integration and two-device acceptance are not implemented yet.
 
-The first product implementation target is a native Flutter/Dart sync engine in Local Media Client. The JavaScript adapters in FRAME Audio, Cinema and Reader will follow after Dart/JavaScript cross-runtime fixtures pass.
+The next product-engineering phase is the local durable event store and transactional outbox/cursor layer. It will remain separate from media-source credentials and existing media playback.

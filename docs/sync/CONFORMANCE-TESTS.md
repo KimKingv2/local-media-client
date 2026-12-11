@@ -4,13 +4,20 @@ Both Dart and JavaScript implementations must pass the same language-neutral fix
 
 ## Executable JavaScript reference
 
-The current JavaScript reference is in tool/sync/frame_sync_crypto.mjs. Run its independent test suite with Node.js 22 using:
+The JavaScript reference is in tool/sync/frame_sync_crypto.mjs. Run its independent test suite with Node.js 22 using:
 
-```bash
-node --test tool/sync/frame_sync_crypto.test.mjs
-```
+    node --test tool/sync/frame_sync_crypto.test.mjs
 
-GitHub Actions workflow .github/workflows/frame-sync-conformance.yml runs this suite when protocol/tool files change. This is the JS reference gate; the same fixed vector must also be implemented and passed by Dart before the protocol can be called cross-language interoperable.
+## Executable Dart reference
+
+The independent Dart package is in packages/frame_sync. Run it from that directory:
+
+    dart pub get
+    dart format --output=none --set-exit-if-changed .
+    dart analyze
+    dart test
+
+The Dart and JavaScript implementations both consume the same crypto fixture. The conformance workflow runs both suites independently whenever protocol, reference code or fixture files change. Their shared deterministic encryption vector must remain byte-for-byte identical.
 
 ## Canonical JSON
 

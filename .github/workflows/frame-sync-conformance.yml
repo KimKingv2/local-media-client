@@ -6,11 +6,13 @@ on:
     paths:
       - "docs/sync/**"
       - "tool/sync/**"
+      - "packages/frame_sync/**"
       - ".github/workflows/frame-sync-conformance.yml"
   pull_request:
     paths:
       - "docs/sync/**"
       - "tool/sync/**"
+      - "packages/frame_sync/**"
       - ".github/workflows/frame-sync-conformance.yml"
 
 permissions:
@@ -29,5 +31,33 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Run FRAME Sync conformance reference tests
+      - name: Run JavaScript conformance tests
         run: node --test tool/sync/frame_sync_crypto.test.mjs
+
+  dart-reference:
+    name: Dart crypto reference and fixtures
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Dart
+        uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+
+      - name: Resolve Dart dependencies
+        working-directory: packages/frame_sync
+        run: dart pub get
+
+      - name: Check Dart formatting
+        working-directory: packages/frame_sync
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Analyze Dart package
+        working-directory: packages/frame_sync
+        run: dart analyze
+
+      - name: Run Dart conformance tests
+        working-directory: packages/frame_sync
+        run: dart test
