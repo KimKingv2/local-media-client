@@ -1,0 +1,33 @@
+name: FRAME Sync protocol conformance
+
+on:
+  push:
+    branches: [feature/frame-sync-v1]
+    paths:
+      - "docs/sync/**"
+      - "tool/sync/**"
+      - ".github/workflows/frame-sync-conformance.yml"
+  pull_request:
+    paths:
+      - "docs/sync/**"
+      - "tool/sync/**"
+      - ".github/workflows/frame-sync-conformance.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  javascript-reference:
+    name: JavaScript crypto reference and fixtures
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Run FRAME Sync conformance reference tests
+        run: node --test tool/sync/frame_sync_crypto.test.mjs
