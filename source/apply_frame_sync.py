@@ -63,7 +63,17 @@ def main() -> None:
     if not (package_target / "pubspec.yaml").is_file():
         raise SystemExit("The copied FRAME Sync Dart package is incomplete.")
 
-    print("FRAME Sync Books integration applied; package copied and patch checksum verified.")
+    # The package crypto test deliberately reads the shared repository fixture
+    # through ../../docs/sync/fixtures. Recreate that relative path inside the
+    # reconstructed Flutter source tree so package tests remain self-contained.
+    fixture_source = ROOT / "source" / "fixtures" / "crypto-segment-v1.json"
+    fixture_target = app / "docs" / "sync" / "fixtures" / "crypto-segment-v1.json"
+    if not fixture_source.is_file():
+        raise SystemExit(f"Shared FRAME Sync fixture is missing: {fixture_source}")
+    fixture_target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(fixture_source, fixture_target)
+
+    print("FRAME Sync Books integration applied; package and shared test fixture copied, patch checksum verified.")
 
 
 if __name__ == "__main__":
