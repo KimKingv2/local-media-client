@@ -386,6 +386,12 @@ def reconstruct(output: Path) -> None:
         "Android-only platform configuration guard",
     )
     apply_patch(output, patch_0033, "0033 platform-specific configuration guard")
+    patch_0034 = verified_gzip_patch(
+        ROOT / "source" / "patches" / "0034-platform-config-podfile-guard.patch.gz.b64",
+        "9ebb206b8f848c596bce53473548905d8f71be6c17adb998074cf069c2440a56",
+        "Android-only Podfile guard",
+    )
+    apply_patch(output, patch_0034, "0034 Android-only Podfile guard")
 
     for backup in output.rglob("*.orig"):
         backup.unlink()
