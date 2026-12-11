@@ -1,0 +1,26 @@
+# FRAME Sync
+
+FRAME Sync is the user-owned, local-first synchronization layer shared by the Flutter client and the existing JavaScript FRAME web apps.
+
+It is **not** a FRAME account service and does not host media files.
+
+## Product rules
+
+- No FRAME registration or FRAME password.
+- With no Sync Space configured, personal data stays on that installation.
+- A user may connect a storage space they control, initially S3-compatible storage or WebDAV.
+- The storage destination is independent from the media source. A client can read media from Alist/OpenList/WebDAV and synchronize personal state to a separate S3 bucket.
+- Flutter/Dart and JavaScript implement separate platform adapters but must conform to the same wire protocol.
+- Original music, video and book files remain in their media sources. Sync stores personal state and event history, not media bytes.
+
+## Documents
+
+- [Protocol V1](./PROTOCOL-V1.md): normative wire format, encryption, immutable journal, conflict semantics and provider contract.
+- [Conformance tests](./CONFORMANCE-TESTS.md): implementation and interoperability acceptance checklist.
+- [Schemas](./schemas/): machine-readable JSON Schema for the public segment envelope.
+
+## Status
+
+**Draft specification, not implemented.** The current work branch defines the protocol before modifying the app's existing SQLite schema, WebDAV media provider or MediaKit player.
+
+The first implementation target is a native Flutter/Dart sync engine in Local Media Client. The JavaScript adapters in FRAME Audio, Cinema and Reader will follow the same protocol after cross-language fixtures pass.
