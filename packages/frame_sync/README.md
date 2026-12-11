@@ -15,7 +15,7 @@ reference and transactional local persistence layer.
   outbox, immutable inbox segment receipts and per-space remote cursors.
 - Transaction-required APIs to append local events with domain mutations,
   persist ciphertext before upload, retry exact bytes, apply remote events and
-  advance cursors atomically.
+  advance cursors atomically. A file-backed SQLite test also verifies that device identity/sequence, journal rows, pending ciphertext bytes and remote cursors survive closing and reopening the database.
 - SQLite tests run with sqflite_common_ffi, using the same Database /
   Transaction API expected by the Flutter app's sqflite integration.
 
@@ -40,8 +40,8 @@ storage credentials are never persisted in these SQLite tables.
 Run from this directory:
 
     dart pub get
-    dart format --output=none --set-exit-if-changed .
-    dart analyze
+    dart format .
+    dart analyze --fatal-infos
     dart test
 
 The fixed key and nonce in the shared fixture are public test values and must

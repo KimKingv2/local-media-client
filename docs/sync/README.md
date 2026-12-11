@@ -24,9 +24,9 @@ It is **not** a FRAME account service and does not host media files.
 
 ## Status
 
-**Draft protocol and package-level local store; product integration not implemented.** The branch contains the JavaScript crypto reference and the independent Dart package. The Dart package implements the local append-only event journal, per-installation device sequence, durable encrypted outbox, inbox segment receipts and per-space remote cursors. Mutating APIs require the caller's SQLite transaction so domain writes, journal writes and remote cursor advancement can be committed atomically. Its tests exercise transaction rollback, exact-byte upload retries, duplicate delivery, missing-segment blocking and fork detection.
+**Draft protocol and package-level local store; product integration not implemented.** The branch contains the JavaScript crypto reference and the independent Dart package. The Dart package implements the local append-only event journal, per-installation device sequence, durable encrypted outbox, inbox segment receipts and per-space remote cursors. Mutating APIs require the caller's SQLite transaction so domain writes, journal writes and remote cursor advancement can be committed atomically. Its tests exercise transaction rollback, exact-byte upload retries, duplicate delivery, missing-segment blocking, fork detection and file-backed database close/reopen persistence.
 
-The conformance workflow currently passes 8 JavaScript tests and 18 Dart tests (9 crypto and 9 SQLite local-store tests) with Dart 3.14.3 and `dart analyze --fatal-infos`.
+The conformance workflow currently passes 8 JavaScript tests and 19 Dart tests (9 crypto and 10 SQLite local-store tests) with Dart 3.14.3 and `dart analyze --fatal-infos`.
 
 **Not yet integrated or production-ready:** the existing Flutter app's LocalDatabase remains at schemaVersion 6; this package has not been added as its migration 7 or wired to the app's repositories. No S3-compatible or WebDAV Sync Storage provider, device pairing/root-key transfer, event materializer/conflict runtime, product JavaScript adapter, real Sync Space or two-device end-to-end acceptance has been implemented. No root key or storage credential is stored in the local SQLite tables.
 

@@ -33,10 +33,11 @@ The current local-store implementation tests:
 - Atomic remote event journal, inbox receipt, caller materializer callback and cursor update.
 - Exact duplicate delivery is idempotent; a sequence gap or overlapping fork does not advance the cursor.
 - A domain-apply failure rolls back journal, inbox and cursor together.
+- A file-backed SQLite database can be closed and reopened with the device identity/sequence, event journal, pending encrypted outbox bytes and remote cursor intact.
 
 These are package-level SQLite tests. They do not establish that the existing Flutter app's schemaVersion 6 has been migrated to 7, or that its Books / Audio / Cinema repositories are wired to append sync events.
 
-Latest workflow: [Run 48707725746](https://github.com/KimKingv2/local-media-client/actions/runs/48707725746). Node.js 22 passed 8/8 tests; Dart 3.14.3 passed 18/18 tests (9 crypto + 9 local-store tests), formatter succeeded and `dart analyze --fatal-infos` reported no issues.
+Latest code workflow: [Run 48709247902](https://github.com/KimKingv2/local-media-client/actions/runs/48709247902). Node.js 22 passed 8/8 tests; Dart 3.14.3 passed 19/19 tests (9 crypto + 10 local-store tests), formatter succeeded and `dart analyze --fatal-infos` reported no issues.
 
 ## Canonical JSON
 
