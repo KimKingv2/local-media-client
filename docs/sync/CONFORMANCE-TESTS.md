@@ -2,6 +2,16 @@
 
 Both Dart and JavaScript implementations must pass the same language-neutral fixtures. A green unit-test suite in one language is not sufficient to establish interoperability. The deterministic crypto vector is [crypto-segment-v1.json](./fixtures/crypto-segment-v1.json); its root key and nonce are public test data and must never be reused in production.
 
+## Executable JavaScript reference
+
+The current JavaScript reference is in tool/sync/frame_sync_crypto.mjs. Run its independent test suite with Node.js 22 using:
+
+```bash
+node --test tool/sync/frame_sync_crypto.test.mjs
+```
+
+GitHub Actions workflow .github/workflows/frame-sync-conformance.yml runs this suite when protocol/tool files change. This is the JS reference gate; the same fixed vector must also be implemented and passed by Dart before the protocol can be called cross-language interoperable.
+
 ## Canonical JSON
 
 - Same input object produces byte-identical RFC 8785 JCS UTF-8 output in Dart and JavaScript.
@@ -22,7 +32,8 @@ Both Dart and JavaScript implementations must pass the same language-neutral fix
 
 - One-event segment accepted.
 - Maximum event count and plaintext byte limit enforced.
-- Empty segment, unsorted events, sequence gap, duplicate sequence, wrong first/last range and incorrect event count rejected.
+- Empty segment, unsorted events, sequence gap, duplicate sequence, wrong first/last range, non-contiguous outer sequence range, uint64 overflow and incorrect event count rejected.
+- Plaintext over 512 KiB and ciphertext over 512 KiB plus the 16-byte GCM tag are rejected before unbounded decoding.
 - Path identity and outer-envelope identity must match.
 - Same immutable object key with identical bytes is an idempotent success; different bytes is an integrity error.
 - Different segments with overlapping sequence ranges for one device trigger fork/collision diagnostics.
