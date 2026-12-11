@@ -63,20 +63,23 @@ Only one active writer may use a given device ID. Cloning an installation or res
 
 ## 3. Storage layout
 
-The user selects a bucket or WebDAV collection and optionally a base prefix. Within that location V1 uses:
+The user selects a bucket or WebDAV collection and optionally a base prefix. The app creates a dedicated namespace using the Sync Space UUID, so two spaces can safely coexist in one bucket or collection. Within the selected base prefix V1 uses:
 
 ```text
-space.json
-v1/
-  segments/
+frame-sync/
+  <space-id>/
+    space.json
+    v1/
+      segments/
     <device-id>/
-      <first-seq-20-digits>-<last-seq-20-digits>-<segment-id>.json
+        <device-id>/
+          <first-seq-20-digits>-<last-seq-20-digits>-<segment-id>.json
 ```
 
 Example:
 
 ```text
-v1/segments/2d8b.../00000000000000000001-00000000000000000020-8c91....json
+frame-sync/11111111-2222-4333-8444-555555555555/v1/segments/2d8b.../00000000000000000001-00000000000000000020-8c91....json
 ```
 
 Rules:
@@ -199,6 +202,7 @@ The decrypted plaintext is a JCS-encoded UTF-8 JSON object:
   "events": [
     {
       "event_id": "UUIDv4",
+      "event_version": 1,
       "seq": "1",
       "occurred_at": "2026-12-11T01:00:00.000Z",
       "causal": {},
@@ -242,6 +246,7 @@ An event is an immutable user action. Required fields:
 | Field | Meaning |
 |---|---|
 | `event_id` | Random UUIDv4, unique across the Sync Space |
+| `event_version` | Positive integer identifying the payload schema for this event type |
 | `seq` | Monotonic per-device sequence number |
 | `occurred_at` | UTC RFC3339 timestamp for display/analytics only; never used as conflict authority |
 | `causal` | Vector of highest contiguous sequence numbers from other devices that this device had applied before creating the event |
@@ -454,7 +459,7 @@ Encrypted payloads should use a conservative size limit. Event logs and sync dia
 
 - Outer envelope `protocol_version` is the wire protocol major version.
 - Decrypted segment `segment_version` identifies the segment plaintext layout.
-- Each event has an event type schema version; V1 examples default to version 1. The implementation may add an explicit `event_version` field before the first production release, but all language implementations must use the same field once frozen.
+- Each event includes an explicit positive integer `event_version`. V1 event definitions start at version 1. A changed incompatible payload requires a new event version or event type, with a documented migration/projector.
 - Unknown optional fields must be preserved or safely ignored as specified by the owning event schema.
 - Unknown event types or event schema versions are retained as unsupported; they are not silently discarded.
 - Unknown major protocol versions are rejected without cursor advancement.
