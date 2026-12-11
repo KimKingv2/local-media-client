@@ -1,3 +1,4 @@
+
 import 'dart:async';
 import 'dart:collection';
 import 'dart:math';
@@ -457,4 +458,3 @@ Future<Uint8List> decryptSegment({
   }
   return Uint8List.fromList(cleartext);
 }
-

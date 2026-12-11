@@ -1,12 +1,11 @@
+
 part of '../frame_sync.dart';
 
 const int maxEventPlaintextBytes = 64 * 1024;
 const int targetSegmentPlaintextBytes = 256 * 1024;
 const int maxSegmentEnvelopeBytes = 704 * 1024;
 
-final RegExp _syncEventType = RegExp(
-  r'^[a-z][a-z0-9_-]*\.[a-z][a-z0-9_-]*$',
-);
+final RegExp _syncEventType = RegExp(r'^[a-z][a-z0-9_-]*\.[a-z][a-z0-9_-]*$');
 final RegExp _syncPositiveSequence = RegExp(r'^[1-9][0-9]{0,19}$');
 final RegExp _syncWatermark = RegExp(r'^(0|[1-9][0-9]{0,19})$');
 
@@ -212,7 +211,9 @@ class FrameSyncLocalStore {
   }) async {
     if (drafts.isEmpty) return const <Map<String, Object?>>[];
     if (drafts.length > maxSegmentEvents) {
-      throw const FormatException('A local append batch may contain at most 100 events');
+      throw const FormatException(
+        'A local append batch may contain at most 100 events',
+      );
     }
     if (spaceId != null) _validateUuidV4(spaceId, 'space_id');
 
@@ -286,14 +287,10 @@ class FrameSyncLocalStore {
       createdEvents.add(event);
     }
 
-    await transaction.update(
-      _localDeviceTable,
-      <String, Object?>{
-        'last_seq': lastSequence.toString(),
-        'updated_at': baseTime.millisecondsSinceEpoch,
-      },
-      where: 'singleton = 1',
-    );
+    await transaction.update(_localDeviceTable, <String, Object?>{
+      'last_seq': lastSequence.toString(),
+      'updated_at': baseTime.millisecondsSinceEpoch,
+    }, where: 'singleton = 1');
     return createdEvents;
   }
 
@@ -332,12 +329,16 @@ class FrameSyncLocalStore {
     for (final row in eventRows) {
       final sequence = _parseSyncPositiveSequence(row['seq']! as String);
       if (sequence != journalExpected) {
-        throw StateError('Local event journal gap: expected $journalExpected, got $sequence.');
+        throw StateError(
+          'Local event journal gap: expected $journalExpected, got $sequence.',
+        );
       }
       journalExpected += BigInt.one;
     }
     if (journalExpected - BigInt.one != lastSequence) {
-      throw StateError('Local device sequence does not match the durable journal.');
+      throw StateError(
+        'Local device sequence does not match the durable journal.',
+      );
     }
 
     final outboxRows = await transaction.query(
@@ -438,8 +439,7 @@ class FrameSyncLocalStore {
       lastSeq: lastSequenceText,
       segmentId: chosenSegmentId,
     );
-    final timestamp =
-        (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch;
+    final timestamp = (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch;
     await transaction.insert(_outboxTable, <String, Object?>{
       'segment_id': chosenSegmentId,
       'space_id': spaceId,
@@ -540,7 +540,8 @@ class FrameSyncLocalStore {
     required FutureOr<void> Function(
       Transaction transaction,
       Map<String, Object?> event,
-    ) applyEvent,
+    )
+    applyEvent,
     DateTime? now,
   }) async {
     if (envelopeBytes.isEmpty ||
@@ -563,7 +564,9 @@ class FrameSyncLocalStore {
       segmentId: envelope.segmentId,
     );
     if (objectKey != expectedObjectKey) {
-      throw const FormatException('Remote object key does not match its envelope');
+      throw const FormatException(
+        'Remote object key does not match its envelope',
+      );
     }
     final digest = await Sha256().hash(rawBytes);
     final digestHex = digest.bytes
@@ -638,7 +641,9 @@ class FrameSyncLocalStore {
     );
     final decodedPayload = jsonDecode(utf8.decode(plaintext));
     if (decodedPayload is! Map<String, dynamic>) {
-      throw const FormatException('Decrypted segment payload must be an object');
+      throw const FormatException(
+        'Decrypted segment payload must be an object',
+      );
     }
     if (decodedPayload.length != 3 ||
         decodedPayload['format'] != 'frame-sync-segment' ||
@@ -648,7 +653,9 @@ class FrameSyncLocalStore {
     }
     final rawEvents = decodedPayload['events'] as List<dynamic>;
     if (rawEvents.length != envelope.eventCount) {
-      throw const FormatException('Decrypted event_count does not match envelope');
+      throw const FormatException(
+        'Decrypted event_count does not match envelope',
+      );
     }
 
     final events = <Map<String, Object?>>[];
@@ -661,7 +668,9 @@ class FrameSyncLocalStore {
       _validateEvent(event, envelope.deviceId);
       final sequence = _parseSyncPositiveSequence(event['seq']! as String);
       if (sequence != expectedSequence) {
-        throw const FormatException('Segment events are not strictly contiguous');
+        throw const FormatException(
+          'Segment events are not strictly contiguous',
+        );
       }
       expectedSequence += BigInt.one;
       if (utf8.encode(canonicalJson(event)).length > maxEventPlaintextBytes) {
@@ -671,11 +680,12 @@ class FrameSyncLocalStore {
     }
     if (events.first['seq'] != envelope.firstSeq ||
         events.last['seq'] != envelope.lastSeq) {
-      throw const FormatException('Inner and outer segment sequence ranges differ');
+      throw const FormatException(
+        'Inner and outer segment sequence ranges differ',
+      );
     }
 
-    final timestamp =
-        (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch;
+    final timestamp = (now ?? DateTime.now()).toUtc().millisecondsSinceEpoch;
     for (final event in events) {
       final eventId = event['event_id']! as String;
       final sequence = event['seq']! as String;
@@ -827,7 +837,9 @@ class FrameSyncLocalStore {
     if (occurredAt is! String ||
         !occurredAt.endsWith('Z') ||
         DateTime.tryParse(occurredAt) == null) {
-      throw const FormatException('occurred_at must be a UTC RFC3339 timestamp');
+      throw const FormatException(
+        'occurred_at must be a UTC RFC3339 timestamp',
+      );
     }
     final causal = event['causal'];
     if (causal is! Map) {
@@ -839,15 +851,15 @@ class FrameSyncLocalStore {
       }
       final causalDeviceId = entry.key as String;
       if (causalDeviceId == sourceDeviceId) {
-        throw const FormatException('Causal vector must omit its own device ID');
+        throw const FormatException(
+          'Causal vector must omit its own device ID',
+        );
       }
       _validateUuidV4(causalDeviceId, 'causal device_id');
       _parseSyncPositiveSequence(entry.value as String);
     }
     final type = event['type'];
-    if (type is! String ||
-        type.length > 96 ||
-        !_syncEventType.hasMatch(type)) {
+    if (type is! String || type.length > 96 || !_syncEventType.hasMatch(type)) {
       throw const FormatException('Invalid event type');
     }
     final entityRef = event['entity_ref'];

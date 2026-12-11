@@ -1,8 +1,8 @@
+
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:frame_sync/frame_sync.dart';
-import 'package:sqflite_common/sqlite_api.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:test/test.dart';
 
@@ -11,10 +11,38 @@ const String remoteDeviceId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const String anotherDeviceId = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const String spaceId = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
 const List<int> rootKey = <int>[
-  0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
-  0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
-  0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
-  0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f,
+  0x00,
+  0x01,
+  0x02,
+  0x03,
+  0x04,
+  0x05,
+  0x06,
+  0x07,
+  0x08,
+  0x09,
+  0x0a,
+  0x0b,
+  0x0c,
+  0x0d,
+  0x0e,
+  0x0f,
+  0x10,
+  0x11,
+  0x12,
+  0x13,
+  0x14,
+  0x15,
+  0x16,
+  0x17,
+  0x18,
+  0x19,
+  0x1a,
+  0x1b,
+  0x1c,
+  0x1d,
+  0x1e,
+  0x1f,
 ];
 
 late Database database;
@@ -41,13 +69,16 @@ void main() {
     final tables = await database.rawQuery(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'frame_sync_%'",
     );
-    expect(tables.map((row) => row['name']).toSet(), containsAll(<String>{
-      'frame_sync_local_device',
-      'frame_sync_events',
-      'frame_sync_outbox',
-      'frame_sync_remote_cursors',
-      'frame_sync_inbox_segments',
-    }));
+    expect(
+      tables.map((row) => row['name']).toSet(),
+      containsAll(<String>{
+        'frame_sync_local_device',
+        'frame_sync_events',
+        'frame_sync_outbox',
+        'frame_sync_remote_cursors',
+        'frame_sync_inbox_segments',
+      }),
+    );
   });
 
   test('local device identity cannot silently change', () async {
@@ -62,236 +93,245 @@ void main() {
     );
   });
 
-  test('local event append allocates sequences and rolls back with domain write', () async {
-    await expectLater(
-      database.transaction((transaction) async {
+  test(
+    'local event append allocates sequences and rolls back with domain write',
+    () async {
+      await expectLater(
+        database.transaction((transaction) async {
+          await FrameSyncLocalStore.appendLocalEvents(
+            transaction,
+            drafts: <LocalEventDraft>[
+              LocalEventDraft(
+                type: 'books.progress_updated',
+                payload: <String, Object?>{'progress': 40},
+              ),
+            ],
+          );
+          throw StateError('simulate a domain write failure');
+        }),
+        throwsA(isA<StateError>()),
+      );
+      expect(
+        await database.rawQuery('SELECT * FROM frame_sync_events'),
+        isEmpty,
+      );
+
+      await database.transaction((transaction) async {
         await FrameSyncLocalStore.appendLocalEvents(
           transaction,
           drafts: <LocalEventDraft>[
             LocalEventDraft(
+              eventId: '10000000-0000-4000-8000-000000000001',
+              type: 'books.progress_updated',
+              payload: <String, Object?>{'progress': 40},
+            ),
+            LocalEventDraft(
+              eventId: '10000000-0000-4000-8000-000000000002',
+              type: 'books.progress_updated',
+              payload: <String, Object?>{'progress': 70},
+            ),
+          ],
+          now: DateTime.utc(2026, 12, 11),
+        );
+      });
+      final rows = await database.query(
+        'frame_sync_events',
+        columns: <String>['seq', 'direction'],
+        orderBy: 'LENGTH(seq), seq',
+      );
+      expect(rows.map((row) => row['seq']).toList(), <String>['1', '2']);
+      expect(rows.every((row) => row['direction'] == 'local'), isTrue);
+    },
+  );
+
+  test(
+    'local causal vector contains applied remote devices but omits itself',
+    () async {
+      final segmentId = '20000000-0000-4000-8000-000000000001';
+      final bytes = await _makeRemoteEnvelope(
+        deviceId: remoteDeviceId,
+        segmentId: segmentId,
+        firstSeq: 1,
+        events: <Map<String, Object?>>[
+          _event(eventId: '30000000-0000-4000-8000-000000000001', seq: '1'),
+        ],
+        nonceByte: 0x11,
+      );
+      await database.transaction(
+        (transaction) => FrameSyncLocalStore.applyRemoteSegment(
+          transaction,
+          rootKey: rootKey,
+          envelopeBytes: bytes,
+          objectKey: FrameSyncLocalStore.objectKeyFor(
+            spaceId: spaceId,
+            deviceId: remoteDeviceId,
+            firstSeq: '1',
+            lastSeq: '1',
+            segmentId: segmentId,
+          ),
+          applyEvent: (_, __) {},
+        ),
+      );
+
+      late List<Map<String, Object?>> appended;
+      await database.transaction((transaction) async {
+        appended = await FrameSyncLocalStore.appendLocalEvents(
+          transaction,
+          spaceId: spaceId,
+          drafts: <LocalEventDraft>[
+            LocalEventDraft(
+              type: 'books.favorite_changed',
+              payload: <String, Object?>{'favorite': true},
+            ),
+          ],
+        );
+      });
+      expect(appended.single['causal'], <String, String>{remoteDeviceId: '1'});
+      expect(
+        (appended.single['causal'] as Map).containsKey(localDeviceId),
+        isFalse,
+      );
+    },
+  );
+
+  test(
+    'outbox persists exact ciphertext bytes and retries without re-encryption',
+    () async {
+      await database.transaction((transaction) async {
+        await FrameSyncLocalStore.appendLocalEvents(
+          transaction,
+          spaceId: spaceId,
+          drafts: <LocalEventDraft>[
+            LocalEventDraft(
+              eventId: '40000000-0000-4000-8000-000000000001',
+              type: 'books.progress_updated',
+              payload: <String, Object?>{'progress': 20},
+            ),
+            LocalEventDraft(
+              eventId: '40000000-0000-4000-8000-000000000002',
               type: 'books.progress_updated',
               payload: <String, Object?>{'progress': 40},
             ),
           ],
         );
-        throw StateError('simulate a domain write failure');
-      }),
-      throwsA(isA<StateError>()),
-    );
-    expect(await database.rawQuery('SELECT * FROM frame_sync_events'), isEmpty);
+      });
 
-    await database.transaction((transaction) async {
-      await FrameSyncLocalStore.appendLocalEvents(
-        transaction,
-        drafts: <LocalEventDraft>[
-          LocalEventDraft(
-            eventId: '10000000-0000-4000-8000-000000000001',
-            type: 'books.progress_updated',
-            payload: <String, Object?>{'progress': 40},
-          ),
-          LocalEventDraft(
-            eventId: '10000000-0000-4000-8000-000000000002',
-            type: 'books.progress_updated',
-            payload: <String, Object?>{'progress': 70},
-          ),
-        ],
-        now: DateTime.utc(2026, 12, 11),
-      );
-    });
-    final rows = await database.query(
-      'frame_sync_events',
-      columns: <String>['seq', 'direction'],
-      orderBy: 'LENGTH(seq), seq',
-    );
-    expect(rows.map((row) => row['seq']).toList(), <String>['1', '2']);
-    expect(rows.every((row) => row['direction'] == 'local'), isTrue);
-  });
-
-  test('local causal vector contains applied remote devices but omits itself', () async {
-    final segmentId = '20000000-0000-4000-8000-000000000001';
-    final bytes = await _makeRemoteEnvelope(
-      deviceId: remoteDeviceId,
-      segmentId: segmentId,
-      firstSeq: 1,
-      events: <Map<String, Object?>>[
-        _event(
-          eventId: '30000000-0000-4000-8000-000000000001',
-          seq: '1',
-        ),
-      ],
-      nonceByte: 0x11,
-    );
-    await database.transaction(
-      (transaction) => FrameSyncLocalStore.applyRemoteSegment(
-        transaction,
-        rootKey: rootKey,
-        envelopeBytes: bytes,
-        objectKey: FrameSyncLocalStore.objectKeyFor(
+      late OutboxSegment created;
+      await database.transaction((transaction) async {
+        created = (await FrameSyncLocalStore.prepareNextOutboxSegment(
+          transaction,
           spaceId: spaceId,
-          deviceId: remoteDeviceId,
-          firstSeq: '1',
-          lastSeq: '1',
-          segmentId: segmentId,
-        ),
-        applyEvent: (_, __) {},
-      ),
-    );
-
-    late List<Map<String, Object?>> appended;
-    await database.transaction((transaction) async {
-      appended = await FrameSyncLocalStore.appendLocalEvents(
-        transaction,
-        spaceId: spaceId,
-        drafts: <LocalEventDraft>[
-          LocalEventDraft(
-            type: 'books.favorite_changed',
-            payload: <String, Object?>{'favorite': true},
-          ),
-        ],
+          rootKey: rootKey,
+          segmentId: '50000000-0000-4000-8000-000000000001',
+          nonce: List<int>.generate(12, (index) => index + 1),
+        ))!;
+      });
+      expect(created.firstSeq, '1');
+      expect(created.lastSeq, '2');
+      expect(created.eventCount, 2);
+      expect(
+        created.objectKey,
+        'frame-sync/$spaceId/v1/segments/$localDeviceId/'
+        '00000000000000000001-00000000000000000002-'
+        '50000000-0000-4000-8000-000000000001.json',
       );
-    });
-    expect(appended.single['causal'], <String, String>{remoteDeviceId: '1'});
-    expect(
-      (appended.single['causal'] as Map).containsKey(localDeviceId),
-      isFalse,
-    );
-  });
 
-  test('outbox persists exact ciphertext bytes and retries without re-encryption', () async {
-    await database.transaction((transaction) async {
-      await FrameSyncLocalStore.appendLocalEvents(
-        transaction,
-        spaceId: spaceId,
-        drafts: <LocalEventDraft>[
-          LocalEventDraft(
-            eventId: '40000000-0000-4000-8000-000000000001',
-            type: 'books.progress_updated',
-            payload: <String, Object?>{'progress': 20},
-          ),
-          LocalEventDraft(
-            eventId: '40000000-0000-4000-8000-000000000002',
-            type: 'books.progress_updated',
-            payload: <String, Object?>{'progress': 40},
-          ),
-        ],
-      );
-    });
-
-    late OutboxSegment created;
-    await database.transaction((transaction) async {
-      created = (await FrameSyncLocalStore.prepareNextOutboxSegment(
-        transaction,
-        spaceId: spaceId,
-        rootKey: rootKey,
-        segmentId: '50000000-0000-4000-8000-000000000001',
-        nonce: List<int>.generate(12, (index) => index + 1),
-      ))!;
-    });
-    expect(created.firstSeq, '1');
-    expect(created.lastSeq, '2');
-    expect(created.eventCount, 2);
-    expect(
-      created.objectKey,
-      'frame-sync/$spaceId/v1/segments/$localDeviceId/'
-      '00000000000000000001-00000000000000000002-'
-      '50000000-0000-4000-8000-000000000001.json',
-    );
-
-    final pendingBefore = await FrameSyncLocalStore.listPendingOutbox(
-      database,
-      spaceId: spaceId,
-    );
-    expect(pendingBefore.single.envelopeBytes, created.envelopeBytes);
-    await database.transaction(
-      (transaction) => FrameSyncLocalStore.recordUploadAttempt(
-        transaction,
-        segmentId: created.segmentId,
-      ),
-    );
-    final pendingAfter = await FrameSyncLocalStore.listPendingOutbox(
-      database,
-      spaceId: spaceId,
-    );
-    expect(pendingAfter.single.attemptCount, 1);
-    expect(pendingAfter.single.envelopeBytes, created.envelopeBytes);
-    await database.transaction(
-      (transaction) => FrameSyncLocalStore.markUploaded(
-        transaction,
-        segmentId: created.segmentId,
-      ),
-    );
-    expect(
-      await FrameSyncLocalStore.listPendingOutbox(database, spaceId: spaceId),
-      isEmpty,
-    );
-    OutboxSegment? next;
-    await database.transaction((transaction) async {
-      next = await FrameSyncLocalStore.prepareNextOutboxSegment(
-        transaction,
-        spaceId: spaceId,
-        rootKey: rootKey,
-        segmentId: '50000000-0000-4000-8000-000000000002',
-      );
-    });
-    expect(next, isNull);
-  });
-
-  test('remote cursor applies in order and exact duplicate delivery is idempotent', () async {
-    final segmentId = '60000000-0000-4000-8000-000000000001';
-    final bytes = await _makeRemoteEnvelope(
-      deviceId: remoteDeviceId,
-      segmentId: segmentId,
-      firstSeq: 1,
-      events: <Map<String, Object?>>[
-        _event(
-          eventId: '70000000-0000-4000-8000-000000000001',
-          seq: '1',
-        ),
-      ],
-      nonceByte: 0x21,
-    );
-    var applied = 0;
-    final key = FrameSyncLocalStore.objectKeyFor(
-      spaceId: spaceId,
-      deviceId: remoteDeviceId,
-      firstSeq: '1',
-      lastSeq: '1',
-      segmentId: segmentId,
-    );
-    final first = await database.transaction(
-      (transaction) => FrameSyncLocalStore.applyRemoteSegment(
-        transaction,
-        rootKey: rootKey,
-        envelopeBytes: bytes,
-        objectKey: key,
-        applyEvent: (_, __) {
-          applied++;
-        },
-      ),
-    );
-    final duplicate = await database.transaction(
-      (transaction) => FrameSyncLocalStore.applyRemoteSegment(
-        transaction,
-        rootKey: rootKey,
-        envelopeBytes: bytes,
-        objectKey: key,
-        applyEvent: (_, __) {
-          applied++;
-        },
-      ),
-    );
-    expect(first, isTrue);
-    expect(duplicate, isFalse);
-    expect(applied, 1);
-    expect(
-      await FrameSyncLocalStore.remoteCursor(
+      final pendingBefore = await FrameSyncLocalStore.listPendingOutbox(
         database,
         spaceId: spaceId,
+      );
+      expect(pendingBefore.single.envelopeBytes, created.envelopeBytes);
+      await database.transaction(
+        (transaction) => FrameSyncLocalStore.recordUploadAttempt(
+          transaction,
+          segmentId: created.segmentId,
+        ),
+      );
+      final pendingAfter = await FrameSyncLocalStore.listPendingOutbox(
+        database,
+        spaceId: spaceId,
+      );
+      expect(pendingAfter.single.attemptCount, 1);
+      expect(pendingAfter.single.envelopeBytes, created.envelopeBytes);
+      await database.transaction(
+        (transaction) => FrameSyncLocalStore.markUploaded(
+          transaction,
+          segmentId: created.segmentId,
+        ),
+      );
+      expect(
+        await FrameSyncLocalStore.listPendingOutbox(database, spaceId: spaceId),
+        isEmpty,
+      );
+      OutboxSegment? next;
+      await database.transaction((transaction) async {
+        next = await FrameSyncLocalStore.prepareNextOutboxSegment(
+          transaction,
+          spaceId: spaceId,
+          rootKey: rootKey,
+          segmentId: '50000000-0000-4000-8000-000000000002',
+        );
+      });
+      expect(next, isNull);
+    },
+  );
+
+  test(
+    'remote cursor applies in order and exact duplicate delivery is idempotent',
+    () async {
+      final segmentId = '60000000-0000-4000-8000-000000000001';
+      final bytes = await _makeRemoteEnvelope(
         deviceId: remoteDeviceId,
-      ),
-      '1',
-    );
-  });
+        segmentId: segmentId,
+        firstSeq: 1,
+        events: <Map<String, Object?>>[
+          _event(eventId: '70000000-0000-4000-8000-000000000001', seq: '1'),
+        ],
+        nonceByte: 0x21,
+      );
+      var applied = 0;
+      final key = FrameSyncLocalStore.objectKeyFor(
+        spaceId: spaceId,
+        deviceId: remoteDeviceId,
+        firstSeq: '1',
+        lastSeq: '1',
+        segmentId: segmentId,
+      );
+      final first = await database.transaction(
+        (transaction) => FrameSyncLocalStore.applyRemoteSegment(
+          transaction,
+          rootKey: rootKey,
+          envelopeBytes: bytes,
+          objectKey: key,
+          applyEvent: (_, __) {
+            applied++;
+          },
+        ),
+      );
+      final duplicate = await database.transaction(
+        (transaction) => FrameSyncLocalStore.applyRemoteSegment(
+          transaction,
+          rootKey: rootKey,
+          envelopeBytes: bytes,
+          objectKey: key,
+          applyEvent: (_, __) {
+            applied++;
+          },
+        ),
+      );
+      expect(first, isTrue);
+      expect(duplicate, isFalse);
+      expect(applied, 1);
+      expect(
+        await FrameSyncLocalStore.remoteCursor(
+          database,
+          spaceId: spaceId,
+          deviceId: remoteDeviceId,
+        ),
+        '1',
+      );
+    },
+  );
 
   test('missing earlier segment blocks cursor advancement', () async {
     final segmentId = '80000000-0000-4000-8000-000000000002';
@@ -300,10 +340,7 @@ void main() {
       segmentId: segmentId,
       firstSeq: 2,
       events: <Map<String, Object?>>[
-        _event(
-          eventId: '90000000-0000-4000-8000-000000000002',
-          seq: '2',
-        ),
+        _event(eventId: '90000000-0000-4000-8000-000000000002', seq: '2'),
       ],
       nonceByte: 0x32,
     );
@@ -342,10 +379,7 @@ void main() {
       segmentId: firstId,
       firstSeq: 1,
       events: <Map<String, Object?>>[
-        _event(
-          eventId: 'b0000000-0000-4000-8000-000000000001',
-          seq: '1',
-        ),
+        _event(eventId: 'b0000000-0000-4000-8000-000000000001', seq: '1'),
       ],
       nonceByte: 0x41,
     );
@@ -407,49 +441,49 @@ void main() {
     );
   });
 
-  test('domain apply failure rolls back journal, inbox and cursor together', () async {
-    final segmentId = 'c0000000-0000-4000-8000-000000000001';
-    final bytes = await _makeRemoteEnvelope(
-      deviceId: remoteDeviceId,
-      segmentId: segmentId,
-      firstSeq: 1,
-      events: <Map<String, Object?>>[
-        _event(
-          eventId: 'd0000000-0000-4000-8000-000000000001',
-          seq: '1',
-        ),
-      ],
-      nonceByte: 0x51,
-    );
-    await expectLater(
-      database.transaction(
-        (transaction) => FrameSyncLocalStore.applyRemoteSegment(
-          transaction,
-          rootKey: rootKey,
-          envelopeBytes: bytes,
-          objectKey: FrameSyncLocalStore.objectKeyFor(
-            spaceId: spaceId,
-            deviceId: remoteDeviceId,
-            firstSeq: '1',
-            lastSeq: '1',
-            segmentId: segmentId,
-          ),
-          applyEvent: (_, __) => throw StateError('domain write failed'),
-        ),
-      ),
-      throwsA(isA<StateError>()),
-    );
-    expect(await database.query('frame_sync_events'), isEmpty);
-    expect(await database.query('frame_sync_inbox_segments'), isEmpty);
-    expect(
-      await FrameSyncLocalStore.remoteCursor(
-        database,
-        spaceId: spaceId,
+  test(
+    'domain apply failure rolls back journal, inbox and cursor together',
+    () async {
+      final segmentId = 'c0000000-0000-4000-8000-000000000001';
+      final bytes = await _makeRemoteEnvelope(
         deviceId: remoteDeviceId,
-      ),
-      '0',
-    );
-  });
+        segmentId: segmentId,
+        firstSeq: 1,
+        events: <Map<String, Object?>>[
+          _event(eventId: 'd0000000-0000-4000-8000-000000000001', seq: '1'),
+        ],
+        nonceByte: 0x51,
+      );
+      await expectLater(
+        database.transaction(
+          (transaction) => FrameSyncLocalStore.applyRemoteSegment(
+            transaction,
+            rootKey: rootKey,
+            envelopeBytes: bytes,
+            objectKey: FrameSyncLocalStore.objectKeyFor(
+              spaceId: spaceId,
+              deviceId: remoteDeviceId,
+              firstSeq: '1',
+              lastSeq: '1',
+              segmentId: segmentId,
+            ),
+            applyEvent: (_, __) => throw StateError('domain write failed'),
+          ),
+        ),
+        throwsA(isA<StateError>()),
+      );
+      expect(await database.query('frame_sync_events'), isEmpty);
+      expect(await database.query('frame_sync_inbox_segments'), isEmpty);
+      expect(
+        await FrameSyncLocalStore.remoteCursor(
+          database,
+          spaceId: spaceId,
+          deviceId: remoteDeviceId,
+        ),
+        '0',
+      );
+    },
+  );
 }
 
 Map<String, Object?> _event({
