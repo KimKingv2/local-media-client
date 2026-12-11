@@ -134,7 +134,16 @@ Derive one 256-bit segment-encryption key using HKDF-SHA-256:
 
 V1 uses exactly one active key ID per space. Key rotation is not supported in V1. If the key is lost, the encrypted remote journal cannot be recovered. If a key must be replaced, create a new Sync Space and explicitly re-seed it from a trusted device; do not overwrite the old key ID.
 
-### 5.3 Segment encryption
+### 5.3 Canonical JSON numeric constraints
+
+The plaintext and AAD are serialized using RFC 8785 JCS. To guarantee the same number representation in Dart and JavaScript:
+
+- JSON numeric values must be finite integers in the inclusive range -(2^53 - 1) through +(2^53 - 1).
+- Floating-point values are forbidden in V1 event payloads. Represent fractional settings as scaled integers (for example, volume percent) or canonical decimal strings with an event-specific rule.
+- Unsigned 64-bit sequence numbers, causal watermarks and millisecond values that may exceed the safe integer range are decimal strings, not JSON numbers.
+- Object keys are ordered by the JCS UTF-16 code-unit ordering; strings are emitted according to RFC 8785, without ad-hoc normalization. Path-based resource keys separately require Unicode NFC as described in §7.3.
+
+### 5.4 Segment encryption
 
 Each segment is encrypted using AES-256-GCM:
 
