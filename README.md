@@ -2,6 +2,11 @@
 
 A local-first media library client for Android TV, Android tablets, Android phones, and macOS. Media stays on the WebDAV server; the app maintains a local catalogue and streams selected files directly.
 
+## FRAME Sync protocol (development)
+
+The shared local-first synchronization contract for the Flutter client and existing JavaScript FRAME web apps is being defined in [docs/sync](docs/sync/README.md). The current Draft PR defines the wire protocol and interoperability fixtures only; no Sync engine has been integrated into the app yet.
+
+
 ## Current implementation status
 
 **This is an engineering preview, not a production-ready media centre.**
