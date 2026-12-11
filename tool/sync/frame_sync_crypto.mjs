@@ -114,6 +114,16 @@ export function base64UrlDecode(value) {
   return new Uint8Array(output);
 }
 
+const MAX_UINT64 = (1n << 64n) - 1n;
+const MAX_SEGMENT_PLAINTEXT_BYTES = 512 * 1024;
+
+function parseSequence(value, label) {
+  requireCondition(typeof value === "string" && /^[1-9][0-9]{0,19}$/.test(value), "Invalid " + label);
+  const parsed = BigInt(value);
+  requireCondition(parsed <= MAX_UINT64, label + " exceeds uint64");
+  return parsed;
+}
+
 function getCrypto(cryptoProvider) {
   const provider = cryptoProvider || globalThis.crypto;
   requireCondition(provider && provider.subtle && typeof provider.getRandomValues === "function", "Web Crypto API is required");
@@ -170,12 +180,16 @@ function validateEnvelopeMetadata(envelope) {
   requireCondition(envelope.protocol_version === 1, "Unsupported protocol version");
   requireCondition(envelope.algorithm === "A256GCM", "Unsupported encryption algorithm");
   requireCondition(Number.isSafeInteger(envelope.event_count) && envelope.event_count >= 1 && envelope.event_count <= 100, "Invalid event_count");
-  requireCondition(/^[1-9][0-9]{0,19}$/.test(envelope.first_seq), "Invalid first_seq");
-  requireCondition(/^[1-9][0-9]{0,19}$/.test(envelope.last_seq), "Invalid last_seq");
+  const first = parseSequence(envelope.first_seq, "first_seq");
+  const last = parseSequence(envelope.last_seq, "last_seq");
+  requireCondition(last >= first, "last_seq precedes first_seq");
+  requireCondition(last - first + 1n === BigInt(envelope.event_count), "Sequence range is not contiguous with event_count");
   requireCondition(/^[0-9a-f]{32}$/.test(envelope.key_id), "Invalid key_id");
   requireCondition(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(envelope.space_id), "Invalid space_id");
   requireCondition(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(envelope.device_id), "Invalid device_id");
   requireCondition(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(envelope.segment_id), "Invalid segment_id");
+  requireCondition(typeof envelope.nonce === "string" && /^[A-Za-z0-9_-]{16}$/.test(envelope.nonce), "Invalid nonce encoding");
+  requireCondition(typeof envelope.ciphertext === "string" && /^[A-Za-z0-9_-]+$/.test(envelope.ciphertext), "Invalid ciphertext encoding");
 }
 
 export async function encryptSegment({
@@ -194,7 +208,12 @@ export async function encryptSegment({
   const envelope = {
     protocol: "frame-sync",
     protocol_version: 1,
-    ...metadata,
+    space_id: metadata.space_id,
+    device_id: metadata.device_id,
+    segment_id: metadata.segment_id,
+    first_seq: metadata.first_seq,
+    last_seq: metadata.last_seq,
+    event_count: metadata.event_count,
     key_id: derived.keyId,
     algorithm: "A256GCM",
     nonce: base64UrlEncode(nonceBytes),
@@ -205,6 +224,7 @@ export async function encryptSegment({
   const aad = textEncoder.encode(canonicalJson(segmentAadFields(envelope)));
   const aesKey = await crypto.subtle.importKey("raw", derived.key, { name: "AES-GCM" }, false, ["encrypt"]);
   const plainBytes = typeof plaintext === "string" ? textEncoder.encode(plaintext) : toBytes(plaintext);
+  requireCondition(plainBytes.length <= MAX_SEGMENT_PLAINTEXT_BYTES, "Segment plaintext exceeds 512 KiB");
   const encrypted = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv: nonceBytes, additionalData: aad, tagLength: 128 },
     aesKey,
@@ -225,6 +245,7 @@ export async function decryptSegment({ rootKey, envelope, cryptoProvider }) {
   requireCondition(nonce.length === 12, "AES-GCM nonce must be 12 bytes");
   const ciphertext = base64UrlDecode(envelope.ciphertext);
   requireCondition(ciphertext.length >= 16, "AES-GCM ciphertext is shorter than its tag");
+  requireCondition(ciphertext.length <= MAX_SEGMENT_PLAINTEXT_BYTES + 16, "Segment ciphertext exceeds the 512 KiB plaintext limit");
   const aad = textEncoder.encode(canonicalJson(segmentAadFields(envelope)));
 
   const aesKey = await crypto.subtle.importKey("raw", derived.key, { name: "AES-GCM" }, false, ["decrypt"]);
