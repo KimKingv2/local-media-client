@@ -4,7 +4,6 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:frame_sync/frame_sync.dart';
-import 'package:sqflite_common/sqlite_api.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:test/test.dart';
 
@@ -486,57 +485,6 @@ void main() {
       );
     },
   );
-}
-
-Map<String, Object?> _event({
-  required String eventId,
-  required String seq,
-  int progress = 50,
-}) {
-  return <String, Object?>{
-    'event_id': eventId,
-    'event_version': 1,
-    'seq': seq,
-    'occurred_at': '2026-12-11T03:00:00.000Z',
-    'causal': <String, String>{},
-    'type': 'books.progress_updated',
-    'entity_ref': null,
-    'payload': <String, Object?>{'progress': progress},
-  };
-}
-
-Future<Uint8List> _makeRemoteEnvelope({
-  required String deviceId,
-  required String segmentId,
-  required int firstSeq,
-  required List<Map<String, Object?>> events,
-  required int nonceByte,
-}) async {
-  final first = BigInt.from(firstSeq);
-  final last = first + BigInt.from(events.length - 1);
-  final metadata = SegmentMetadata(
-    spaceId: spaceId,
-    deviceId: deviceId,
-    segmentId: segmentId,
-    firstSeq: first.toString(),
-    lastSeq: last.toString(),
-    eventCount: events.length,
-  );
-  final plaintext = utf8.encode(
-    canonicalJson(<String, Object?>{
-      'format': 'frame-sync-segment',
-      'segment_version': 1,
-      'events': events,
-    }),
-  );
-  final envelope = await encryptSegment(
-    rootKey: rootKey,
-    metadata: metadata,
-    plaintext: plaintext,
-    nonce: List<int>.generate(12, (index) => (nonceByte + index) & 0xff),
-  );
-  return Uint8List.fromList(utf8.encode(canonicalJson(envelope.toJson())));
-
   test('device sequence, outbox bytes and remote cursor survive database reopen', () async {
     final directory = await Directory.systemTemp.createTemp(
       'frame-sync-persistence-',
@@ -647,5 +595,56 @@ Future<Uint8List> _makeRemoteEnvelope({
       await directory.delete(recursive: true);
     }
   });
+
+}
+
+Map<String, Object?> _event({
+  required String eventId,
+  required String seq,
+  int progress = 50,
+}) {
+  return <String, Object?>{
+    'event_id': eventId,
+    'event_version': 1,
+    'seq': seq,
+    'occurred_at': '2026-12-11T03:00:00.000Z',
+    'causal': <String, String>{},
+    'type': 'books.progress_updated',
+    'entity_ref': null,
+    'payload': <String, Object?>{'progress': progress},
+  };
+}
+
+Future<Uint8List> _makeRemoteEnvelope({
+  required String deviceId,
+  required String segmentId,
+  required int firstSeq,
+  required List<Map<String, Object?>> events,
+  required int nonceByte,
+}) async {
+  final first = BigInt.from(firstSeq);
+  final last = first + BigInt.from(events.length - 1);
+  final metadata = SegmentMetadata(
+    spaceId: spaceId,
+    deviceId: deviceId,
+    segmentId: segmentId,
+    firstSeq: first.toString(),
+    lastSeq: last.toString(),
+    eventCount: events.length,
+  );
+  final plaintext = utf8.encode(
+    canonicalJson(<String, Object?>{
+      'format': 'frame-sync-segment',
+      'segment_version': 1,
+      'events': events,
+    }),
+  );
+  final envelope = await encryptSegment(
+    rootKey: rootKey,
+    metadata: metadata,
+    plaintext: plaintext,
+    nonce: List<int>.generate(12, (index) => (nonceByte + index) & 0xff),
+  );
+  return Uint8List.fromList(utf8.encode(canonicalJson(envelope.toJson())));
 
 }
