@@ -6,7 +6,8 @@ Both Dart and JavaScript implementations must pass the same language-neutral fix
 
 - Same input object produces byte-identical RFC 8785 JCS UTF-8 output in Dart and JavaScript.
 - Reject invalid Unicode, non-finite numbers and values outside the agreed JSON type constraints.
-- Sequence numbers and large millisecond values remain decimal strings, never unsafe JavaScript numbers.
+- Sequence numbers, causal watermarks and large millisecond values remain decimal strings, never unsafe JavaScript numbers.
+- Fractional JSON numbers are rejected; JCS numeric fields use only safe integers.
 
 ## Cryptography
 
