@@ -350,6 +350,61 @@ def reconstruct(output: Path) -> None:
 
 
 
+    # Books WebDAV module: verified patch generated from the reconstructed Flutter app.
+    patch_0031_parts_dir = ROOT / "source" / "patches" / "0031-parts"
+    patch_0031_parts = sorted(patch_0031_parts_dir.glob("*.b64"))
+    expected_patch_0031_parts = [f"{index:02d}.b64" for index in range(17)]
+    if [part.name for part in patch_0031_parts] != expected_patch_0031_parts:
+        raise SystemExit("Books WebDAV patch parts are incomplete or unexpected.")
+    encoded_patch_0031 = "".join(
+        part.read_text(encoding="ascii").strip() for part in patch_0031_parts
+    )
+    try:
+        compressed_patch_0031 = base64.b64decode(encoded_patch_0031, validate=True)
+    except ValueError as exc:
+        raise SystemExit(f"Invalid Books WebDAV patch base64: {exc}") from exc
+    actual_patch_0031_sha256 = sha256(compressed_patch_0031)
+    expected_patch_0031_sha256 = "d969c9fff8c96f79509143ade49502c5be3a5df946b203c1465e12343f0c293d"
+    if actual_patch_0031_sha256 != expected_patch_0031_sha256:
+        raise SystemExit(
+            f"Books WebDAV patch checksum mismatch: {actual_patch_0031_sha256}"
+        )
+    try:
+        patch_0031 = gzip.decompress(compressed_patch_0031)
+    except (OSError, EOFError) as exc:
+        raise SystemExit(f"Books WebDAV patch is not a valid gzip payload: {exc}") from exc
+    apply_patch(output, patch_0031, "0031 Books WebDAV module integration")
+    patch_0032 = verified_gzip_patch(
+        ROOT / "source" / "patches" / "0032-cbz-page-restore.patch.gz.b64",
+        "1b56451fcf9ba069ffe5083eacb30f90e892b78ca2c53247af9775a1adf14b5a",
+        "CBZ restored-page bounds fix",
+    )
+    apply_patch(output, patch_0032, "0032 CBZ restored-page bounds fix")
+    patch_0033 = verified_gzip_patch(
+        ROOT / "source" / "patches" / "0033-platform-config-guard.patch.gz.b64",
+        "72030c4af143e8632c73970ee4c9610d1eec88c3900e2ee1f1c317bdd6918f5c",
+        "Android-only platform configuration guard",
+    )
+    apply_patch(output, patch_0033, "0033 platform-specific configuration guard")
+    patch_0034 = verified_gzip_patch(
+        ROOT / "source" / "patches" / "0034-platform-config-podfile-guard.patch.gz.b64",
+        "9ebb206b8f848c596bce53473548905d8f71be6c17adb998074cf069c2440a56",
+        "Android-only Podfile guard",
+    )
+    apply_patch(output, patch_0034, "0034 Android-only Podfile guard")
+    patch_0035 = verified_gzip_patch(
+        ROOT / "source" / "patches" / "0035-books-soft-delete.patch.gz.b64",
+        "1140fcbf838c1ae1dfd324737052f2430db8c07581ae3c6433893f6c713d7553",
+        "Non-destructive missing-book scan retention",
+    )
+    apply_patch(output, patch_0035, "0035 non-destructive Books scan retention")
+    patch_0036 = verified_gzip_patch(
+        ROOT / "source" / "patches" / "0036-playback-location-import.patch.gz.b64",
+        "0f237b26a24dd1d1be000dcca60b994a8ae2fb0341220d8019d889a75878a470",
+        "Books reader PlaybackLocation import",
+    )
+    apply_patch(output, patch_0036, "0036 Books reader PlaybackLocation import")
+
     for backup in output.rglob("*.orig"):
         backup.unlink()
     if not (output / "pubspec.yaml").is_file():
