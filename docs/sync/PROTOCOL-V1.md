@@ -292,12 +292,14 @@ V1 uses:
 {
   "module": "audio | cinema | books",
   "kind": "track | movie | episode | book | chapter",
-  "source_key": "stable UUID shared by the user's clients",
+  "source_key": "UUIDv5 of the canonical media-root URI",
   "resource_key": "provider ID or normalized path-relative key"
 }
 ```
 
-The same logical source must be assigned the same `source_key` on each device. The device maps that key to its own local source configuration. V1 does not synchronize source credentials or assume that two differently named local connections are the same source.
+For HTTP(S) media roots, V1 derives `source_key` as UUIDv5 using the RFC URL namespace and a canonical source URI. The canonical URI lowercases scheme and host, removes user-info, query, fragment and default ports, normalizes dot segments, preserves path case, and ensures exactly one trailing slash. Credentials and query parameters never enter the identifier. For example, `https://user:secret@EXAMPLE.TEST:443/dav?token=private` and `https://example.test/dav/` produce the same source key.
+
+Each device maps the deterministic source key to its own local source configuration. V1 does not synchronize source credentials or assume that two differently named local connections are the same source. For sources whose identity is not representable by an HTTP(S) root URI, an explicit shared source mapping is required before cross-device events are applied.
 
 For path-based resource keys, use a path relative to the configured media root, forward slashes, Unicode NFC and no leading slash. Prefer a stable provider item ID where it is available and consistent across clients.
 

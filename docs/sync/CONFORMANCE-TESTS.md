@@ -39,6 +39,14 @@ These are package-level SQLite tests. They do not establish that the existing Fl
 
 Latest code workflow: [Run 48709247902](https://github.com/KimKingv2/local-media-client/actions/runs/48709247902). Node.js 22 passed 8/8 tests; Dart 3.14.3 passed 19/19 tests (9 crypto + 10 local-store tests), formatter succeeded and `dart analyze --fatal-infos` reported no issues.
 
+## Stable media source references
+
+- The same canonical HTTP(S) media root derives the same RFC UUIDv5 source key on every runtime.
+- User-info, query parameters and fragments are excluded from source identity and never copied into events.
+- Scheme/host are lowercase, default ports are removed, path dot segments are normalized, path case is preserved and one trailing slash is enforced.
+- The source-key fixture `https://example.test/dav/` maps to `3eba219c-84c4-5f59-a3f0-5d2d6e1857e2`.
+- Device-local database source IDs must never be used as cross-device entity references.
+
 ## Canonical JSON
 
 - Same input object produces byte-identical RFC 8785 JCS UTF-8 output in Dart and JavaScript.
