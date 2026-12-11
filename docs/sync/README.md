@@ -19,6 +19,7 @@ It is **not** a FRAME account service and does not host media files.
 - [Conformance tests](./CONFORMANCE-TESTS.md): implementation and interoperability acceptance checklist.
 - [Schemas](./schemas/): machine-readable JSON Schemas for the space manifest, encrypted segment envelope and decrypted segment payload.
 - [Fixture](./fixtures/crypto-segment-v1.json): deterministic cross-language HKDF/AES-256-GCM test vector. The key and nonce are public test values only.
+- [JavaScript crypto reference](../../tool/sync/frame_sync_crypto.mjs) and [Node conformance tests](../../tool/sync/frame_sync_crypto.test.mjs): executable JCS/HKDF/AES-GCM reference implementation, not yet wired into the product UI or local database.
 
 ## Status
 
