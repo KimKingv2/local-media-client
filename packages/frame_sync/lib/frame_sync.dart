@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:collection';
+import 'dart:math';
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:sqflite_common/sqlite_api.dart';
 
 const int maxSegmentEvents = 100;
 const int maxSegmentPlaintextBytes = 512 * 1024;
@@ -452,3 +455,6 @@ Future<Uint8List> decryptSegment({
   }
   return Uint8List.fromList(cleartext);
 }
+
+
+part 'src/local_store.dart';

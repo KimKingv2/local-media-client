@@ -35,7 +35,7 @@ jobs:
         run: node --test tool/sync/frame_sync_crypto.test.mjs
 
   dart-reference:
-    name: Dart crypto reference and fixtures
+    name: Dart crypto and local-store conformance
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository

@@ -1,7 +1,7 @@
 # frame_sync
 
-An isolated Dart package for the FRAME Sync V1 wire protocol and cryptographic
-reference implementation.
+An isolated Dart package for the FRAME Sync V1 wire protocol, cryptographic
+reference and transactional local persistence layer.
 
 ## Current scope
 
@@ -11,10 +11,29 @@ reference implementation.
 - AES-256-GCM segment encryption/decryption with authenticated metadata.
 - UUIDv4, uint64 sequence range, event-count, nonce, tag and payload-size checks.
 - Shared fixture tests against the JavaScript reference.
+- SQLite schema for the local append-only event journal, durable encrypted
+  outbox, immutable inbox segment receipts and per-space remote cursors.
+- Transaction-required APIs to append local events with domain mutations,
+  persist ciphertext before upload, retry exact bytes, apply remote events and
+  advance cursors atomically.
+- SQLite tests run with sqflite_common_ffi, using the same Database /
+  Transaction API expected by the Flutter app's sqflite integration.
 
-This package is deliberately independent of the reconstructed Flutter app source
-and the Books source-patch sequence. It does not yet implement SQLite persistence,
-transactional outbox/cursors, storage providers, event materialization or UI.
+This package is deliberately independent of the reconstructed Flutter app
+source and the Books source-patch sequence. It does not yet implement storage
+providers, product UI, device pairing/key transfer, domain-specific event
+materializers or two-device acceptance.
+
+## Transaction contract
+
+Every mutation API accepts a Transaction, never a bare Database.
+Callers must perform a user-visible domain write and append its sync event
+inside the same SQLite transaction. Remote domain application, inbox receipt,
+event journal insertion and cursor update must likewise share one transaction.
+
+The app owns the stable per-installation device ID and supplies it when
+initializing the package. It is not a secret. The Sync Space root key and
+storage credentials are never persisted in these SQLite tables.
 
 ## Test
 
