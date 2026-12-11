@@ -173,7 +173,7 @@ All listed fields must match the outer envelope. Changing any one of them causes
 
 ## 6. Segment envelope
 
-Every segment is one JSON object, with the schema in [schemas/segment-envelope.schema.json](./schemas/segment-envelope.schema.json):
+Every segment is one JSON object, with the schema in [schemas/segment-envelope.schema.json](./schemas/segment-envelope.schema.json). The decrypted plaintext must match [schemas/decrypted-segment.schema.json](./schemas/decrypted-segment.schema.json):
 
 ```json
 {
