@@ -380,6 +380,12 @@ def reconstruct(output: Path) -> None:
         "CBZ restored-page bounds fix",
     )
     apply_patch(output, patch_0032, "0032 CBZ restored-page bounds fix")
+    patch_0033 = verified_gzip_patch(
+        ROOT / "source" / "patches" / "0033-platform-config-guard.patch.gz.b64",
+        "72030c4af143e8632c73970ee4c9610d1eec88c3900e2ee1f1c317bdd6918f5c",
+        "Android-only platform configuration guard",
+    )
+    apply_patch(output, patch_0033, "0033 platform-specific configuration guard")
 
     for backup in output.rglob("*.orig"):
         backup.unlink()
