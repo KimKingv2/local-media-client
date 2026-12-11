@@ -374,6 +374,12 @@ def reconstruct(output: Path) -> None:
     except (OSError, EOFError) as exc:
         raise SystemExit(f"Books WebDAV patch is not a valid gzip payload: {exc}") from exc
     apply_patch(output, patch_0031, "0031 Books WebDAV module integration")
+    patch_0032 = verified_gzip_patch(
+        ROOT / "source" / "patches" / "0032-cbz-page-restore.patch.gz.b64",
+        "1b56451fcf9ba069ffe5083eacb30f90e892b78ca2c53247af9775a1adf14b5a",
+        "CBZ restored-page bounds fix",
+    )
+    apply_patch(output, patch_0032, "0032 CBZ restored-page bounds fix")
 
     for backup in output.rglob("*.orig"):
         backup.unlink()
