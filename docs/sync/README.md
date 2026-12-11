@@ -23,6 +23,6 @@ It is **not** a FRAME account service and does not host media files.
 
 ## Status
 
-**Draft specification, not implemented.** The current work branch defines the protocol before modifying the app's existing SQLite schema, WebDAV media provider or MediaKit player.
+**Draft protocol; product integration not implemented.** The current branch contains the normative protocol draft plus a tested, standalone JavaScript crypto reference. It does not modify the app's SQLite schema, WebDAV media provider or MediaKit player.
 
-The first implementation target is a native Flutter/Dart sync engine in Local Media Client. The JavaScript adapters in FRAME Audio, Cinema and Reader will follow the same protocol after cross-language fixtures pass.
+The first product implementation target is a native Flutter/Dart sync engine in Local Media Client. The JavaScript adapters in FRAME Audio, Cinema and Reader will follow after Dart/JavaScript cross-runtime fixtures pass.
