@@ -71,7 +71,6 @@ frame-sync/
     space.json
     v1/
       segments/
-    <device-id>/
         <device-id>/
           <first-seq-20-digits>-<last-seq-20-digits>-<segment-id>.json
 ```
