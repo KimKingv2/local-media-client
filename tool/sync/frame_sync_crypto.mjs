@@ -141,7 +141,7 @@ function toBytes(value, expectedLength, label) {
 export async function deriveSegmentKey(rootKey, spaceId, cryptoProvider) {
   const crypto = getCrypto(cryptoProvider);
   const rootBytes = toBytes(rootKey, 32, "Sync Space root key");
-  requireCondition(typeof spaceId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(spaceId), "space_id must be a canonical lowercase UUID");
+  requireCondition(typeof spaceId === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(spaceId), "space_id must be a canonical lowercase UUID");
 
   const rootMaterial = await crypto.subtle.importKey("raw", rootBytes, "HKDF", false, ["deriveBits"]);
   const salt = textEncoder.encode(spaceId);
@@ -185,9 +185,9 @@ function validateEnvelopeMetadata(envelope) {
   requireCondition(last >= first, "last_seq precedes first_seq");
   requireCondition(last - first + 1n === BigInt(envelope.event_count), "Sequence range is not contiguous with event_count");
   requireCondition(/^[0-9a-f]{32}$/.test(envelope.key_id), "Invalid key_id");
-  requireCondition(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(envelope.space_id), "Invalid space_id");
-  requireCondition(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(envelope.device_id), "Invalid device_id");
-  requireCondition(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(envelope.segment_id), "Invalid segment_id");
+  requireCondition(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(envelope.space_id), "Invalid space_id");
+  requireCondition(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(envelope.device_id), "Invalid device_id");
+  requireCondition(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(envelope.segment_id), "Invalid segment_id");
   requireCondition(typeof envelope.nonce === "string" && /^[A-Za-z0-9_-]{16}$/.test(envelope.nonce), "Invalid nonce encoding");
   requireCondition(typeof envelope.ciphertext === "string" && /^[A-Za-z0-9_-]+$/.test(envelope.ciphertext), "Invalid ciphertext encoding");
 }
